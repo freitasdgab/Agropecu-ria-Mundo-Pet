@@ -4,18 +4,18 @@ import {
   Download,
   PawPrint,
   Settings,
-  ShoppingCart,
   Sparkles,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { AppShell, type AppTab } from './components/layout/AppShell.tsx'
 import { EmptyState } from './components/ui/EmptyState.tsx'
 import { FeedbackToast } from './components/ui/FeedbackToast.tsx'
 import { useStore } from './context/StoreContext.tsx'
 import { formatDateTime } from './lib/format.ts'
+import { CustomersPage } from './pages/CustomersPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { ProductsPage } from './pages/ProductsPage.tsx'
+import { SalesPage } from './pages/SalesPage.tsx'
 
 export default function App() {
   const {
@@ -89,21 +89,9 @@ export default function App() {
           <ProductsPage openNewSignal={openNewProductSignal} />
         ) : null}
 
-        {activeTab === 'vendas' ? (
-          <EmptyState
-            icon={<ShoppingCart className="h-6 w-6" />}
-            title="Módulo de Vendas (Etapa 4)"
-            description="Na próxima etapa serão implementados o PDV/carrinho, descontos, formas de pagamento (Pix, dinheiro, cartão e fiado) e histórico com estorno."
-          />
-        ) : null}
+        {activeTab === 'vendas' ? <SalesPage /> : null}
 
-        {activeTab === 'clientes' ? (
-          <EmptyState
-            icon={<Users className="h-6 w-6" />}
-            title="Módulo de Clientes (Etapa 4)"
-            description="Na próxima etapa serão implementados o cadastro completo de clientes, informações dos pets, saldo fiado e histórico de compras."
-          />
-        ) : null}
+        {activeTab === 'clientes' ? <CustomersPage /> : null}
 
         {activeTab === 'analise' ? (
           <EmptyState
