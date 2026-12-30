@@ -5,6 +5,7 @@ import {
   Edit3,
   Eye,
   FileSpreadsheet,
+  MessageCircle,
   PawPrint,
   Phone,
   Plus,
@@ -25,6 +26,7 @@ import {
   roundMoney,
   todayIsoDate,
 } from '../lib/format.ts'
+import { buildDebtReminderUrl } from '../lib/receipt.ts'
 import type { Customer, Sale } from '../types/domain.ts'
 
 interface CustomerFormState {
@@ -60,6 +62,7 @@ export function CustomersPage() {
   const {
     customers,
     sales,
+    settings,
     busy,
     addCustomer,
     editCustomer,
@@ -401,6 +404,23 @@ export function CustomersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          {hasPending && metrics ? (
+                            <a
+                              href={buildDebtReminderUrl(
+                                customer.name,
+                                customer.phone,
+                                metrics.sales.filter((s) => s.status === 'concluida' && !s.paid),
+                                metrics.pendingTotal,
+                                settings
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Enviar resumo de fiado no WhatsApp"
+                              className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-emerald-800 transition hover:bg-emerald-100"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            </a>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => setHistoryCustomer(customer)}
@@ -632,6 +652,35 @@ export function CustomersPage() {
               <p className="rounded-xl bg-agro-50/70 px-3.5 py-2 text-xs text-agro-900">
                 <strong>Obs.:</strong> {historyCustomer.notes}
               </p>
+            ) : null}
+
+            {activeHistoryMetrics.pendingTotal > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                <span>
+                  {activeHistoryMetrics.pendingCount}{' '}
+                  {activeHistoryMetrics.pendingCount === 1
+                    ? 'compra em aberto'
+                    : 'compras em aberto'}{' '}
+                  ({formatCurrency(activeHistoryMetrics.pendingTotal)})
+                </span>
+                <a
+                  href={buildDebtReminderUrl(
+                    historyCustomer.name,
+                    historyCustomer.phone,
+                    activeHistoryMetrics.sales.filter(
+                      (s) => s.status === 'concluida' && !s.paid
+                    ),
+                    activeHistoryMetrics.pendingTotal,
+                    settings
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Cobrar no WhatsApp
+                </a>
+              </div>
             ) : null}
 
             {activeHistoryMetrics.sales.length === 0 ? (

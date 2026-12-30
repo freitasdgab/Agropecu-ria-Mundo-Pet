@@ -9,21 +9,21 @@ Funciona **100% offline no navegador** usando **IndexedDB**, com exportação/im
 - **Painel inicial (`Dashboard`)**
   - Faturamento e lucro estimado do mês, ticket médio, estoque baixo, capital em estoque e recebimentos pendentes (fiado).
   - Gráfico de faturamento × lucro dos últimos 6 meses.
-  - Alertas de reposição, vendas recentes e atalhos rápidos.
+  - Alertas de reposição, produtos vencendo em até 30 dias, lembrete semanal de backup JSON, vendas recentes e atalhos rápidos.
 - **Vendas e PDV**
   - Seleção rápida de produtos com busca/categoria, controle de quantidade limitado ao estoque, edição de preço unitário e desconto em R$.
   - Formas de pagamento: Pix, Dinheiro, Débito, Crédito e Fiado (com marcação automática de pendente).
   - Baixa automática no estoque ao finalizar e estorno automático ao cancelar.
   - Histórico com filtros, detalhes da venda, **comprovante não fiscal imprimível**, **envio rápido pelo WhatsApp** e exportação CSV.
 - **Produtos e Estoque**
-  - Catálogo com busca sem acento, filtro por categoria e filtro de estoque baixo.
+  - Catálogo com busca sem acento, filtro por categoria, estoque baixo e produtos vencendo/vencidos (≤ 30 dias).
   - Cálculo de margem, alerta de validade próxima (≤ 30 dias) e status ativo/inativo.
   - Movimentações manuais (`entrada`, `saida`, `ajuste`) com prévia do saldo resultante e histórico completo.
   - Exportação CSV.
 - **Clientes**
   - Cadastro completo com telefone/WhatsApp, endereço/propriedade, informações dos pets ou criação e observações.
   - Resumo automático por cliente (compras, total gasto, última compra e fiado em aberto).
-  - Modal de histórico de compras com baixa rápida de vendas pendentes.
+  - Modal de histórico de compras com baixa rápida de vendas pendentes e **lembrete de fiado no WhatsApp**.
   - Exportação CSV.
 - **Análise Mensal**
   - Período selecionável: 3, 6 ou 12 meses.

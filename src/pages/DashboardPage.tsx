@@ -1,9 +1,10 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
   Clock,
+  Download,
   Package,
   Plus,
   ShoppingCart,
@@ -55,10 +56,14 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
     products,
     customers,
     sales,
+    settings,
     lowStockProducts,
     busy,
     populateSeedData,
+    downloadBackupJson,
   } = useStore()
+
+  const [backupReminderDismissed, setBackupReminderDismissed] = useState(false)
 
   const currentMonthKey = toYearMonth(new Date().toISOString())
 
@@ -104,6 +109,13 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
       }
     })
 
+    const expiringSoonCount = products.filter((product) => {
+      if (!product.active || !product.expiryDate) return false
+      const target = new Date(`${product.expiryDate}T12:00:00`).getTime()
+      if (Number.isNaN(target)) return false
+      return (target - Date.now()) / (1000 * 60 * 60 * 24) <= 30
+    }).length
+
     return {
       monthCount: monthSales.length,
       monthRevenue,
@@ -112,12 +124,21 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
       pendingFiadoCount: pendingFiadoSales.length,
       pendingFiadoTotal,
       stockValue,
+      expiringSoonCount,
       monthlySeries,
       recentSales: sales.slice(0, 5),
     }
   }, [sales, products, currentMonthKey])
 
   const isStoreEmpty = products.length === 0 && customers.length === 0 && sales.length === 0
+
+  const needsBackupReminder = useMemo(() => {
+    if (isStoreEmpty || backupReminderDismissed) return false
+    if (!settings.lastBackupAt) return true
+    const last = new Date(settings.lastBackupAt).getTime()
+    if (Number.isNaN(last)) return true
+    return (Date.now() - last) / (1000 * 60 * 60 * 24) >= 7
+  }, [isStoreEmpty, backupReminderDismissed, settings.lastBackupAt])
 
   return (
     <div className="space-y-6">
@@ -172,6 +193,37 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
             <Sparkles className="h-4 w-4" />
             Carregar dados de exemplo
           </button>
+        </div>
+      ) : null}
+
+      {/* Backup reminder banner */}
+      {needsBackupReminder ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <div className="flex items-center gap-2.5">
+            <Download className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              {settings.lastBackupAt
+                ? 'Faz mais de 7 dias desde o último backup JSON.'
+                : 'Seus dados estão salvos apenas neste navegador. Que tal exportar um backup JSON?'}{' '}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void downloadBackupJson()}
+              className="cursor-pointer rounded-xl bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
+            >
+              Exportar agora
+            </button>
+            <button
+              type="button"
+              onClick={() => setBackupReminderDismissed(true)}
+              className="cursor-pointer px-2 py-1 text-xs font-semibold text-amber-900 underline"
+            >
+              Lembrar depois
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -327,6 +379,23 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
             <p className="mt-2 text-xs text-stone-500">
               + {lowStockProducts.length - 6} outros produtos com estoque baixo.
             </p>
+          ) : null}
+
+          {stats.expiringSoonCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('produtos')}
+              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                {stats.expiringSoonCount}{' '}
+                {stats.expiringSoonCount === 1
+                  ? 'produto vencendo em até 30 dias'
+                  : 'produtos vencendo em até 30 dias'}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           ) : null}
         </section>
       </div>

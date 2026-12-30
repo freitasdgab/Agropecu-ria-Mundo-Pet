@@ -109,6 +109,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<string>('todas')
   const [onlyLowStock, setOnlyLowStock] = useState(false)
+  const [onlyExpiring, setOnlyExpiring] = useState(false)
   const [movementFilter, setMovementFilter] = useState<string>('todos')
 
   const [productModalOpen, setProductModalOpen] = useState(false)
@@ -163,11 +164,17 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
     setStockError(null)
   }
 
+  const expiringCount = useMemo(
+    () => products.filter((product) => product.active && isExpiringSoon(product.expiryDate)).length,
+    [products]
+  )
+
   const filteredProducts = useMemo(() => {
     const query = normalizeText(search)
     return products.filter((product) => {
       if (categoryFilter !== 'todas' && product.category !== categoryFilter) return false
       if (onlyLowStock && product.stock > product.minStock) return false
+      if (onlyExpiring && !isExpiringSoon(product.expiryDate)) return false
       if (!query) return true
 
       const haystack = normalizeText(
@@ -175,7 +182,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
       )
       return haystack.includes(query)
     })
-  }, [products, search, categoryFilter, onlyLowStock])
+  }, [products, search, categoryFilter, onlyLowStock, onlyExpiring])
 
   const filteredMovements = useMemo(() => {
     const query = normalizeText(search)
@@ -403,15 +410,26 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
           </div>
 
           {subTab === 'catalogo' ? (
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
-              <input
-                type="checkbox"
-                checked={onlyLowStock}
-                onChange={(event) => setOnlyLowStock(event.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 accent-agro-900"
-              />
-              Apenas estoque baixo ({lowStockProducts.length})
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={onlyLowStock}
+                  onChange={(event) => setOnlyLowStock(event.target.checked)}
+                  className="h-4 w-4 rounded border-stone-300 accent-agro-900"
+                />
+                Estoque baixo ({lowStockProducts.length})
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={onlyExpiring}
+                  onChange={(event) => setOnlyExpiring(event.target.checked)}
+                  className="h-4 w-4 rounded border-stone-300 accent-amber-600"
+                />
+                Vencendo / vencidos ({expiringCount})
+              </label>
+            </div>
           ) : null}
         </div>
 

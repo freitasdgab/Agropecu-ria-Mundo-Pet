@@ -224,3 +224,31 @@ export function buildWhatsappShareUrl(
   const encoded = encodeURIComponent(lines.join('\n'))
   return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`
 }
+
+export function buildDebtReminderUrl(
+  customerName: string,
+  customerPhone: string,
+  pendingSales: Sale[],
+  totalPending: number,
+  settings: AppSettings
+): string {
+  const lines = [
+    `Olá, ${customerName}!`,
+    `Passando para compartilhar o resumo das compras em aberto na *${settings.storeName || 'Agropecuária Mundo Pet'}*:`,
+    '',
+    ...pendingSales.map(
+      (sale) => `• Venda #${sale.code} (${formatDateTime(sale.soldAt).split(' ')[0]}) — ${formatCurrency(sale.total)}`
+    ),
+    '',
+    `*Total em aberto: ${formatCurrency(totalPending)}*`,
+    '',
+    'Qualquer dúvida estamos à disposição. Obrigado!',
+  ]
+
+  const rawDigits = customerPhone.replace(/\D/g, '')
+  const phone =
+    rawDigits.length === 10 || rawDigits.length === 11 ? `55${rawDigits}` : rawDigits
+
+  const encoded = encodeURIComponent(lines.join('\n'))
+  return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`
+}
