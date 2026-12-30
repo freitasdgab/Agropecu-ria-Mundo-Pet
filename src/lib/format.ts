@@ -1,9 +1,22 @@
 import type {
+  ExpenseCategory,
   PaymentMethod,
   ProductCategory,
   ProductUnit,
   StockMovementType,
 } from '../types/domain.ts'
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Fornecedores',
+  'Aluguel',
+  'Energia',
+  'Água',
+  'Internet',
+  'Salários',
+  'Impostos',
+  'Manutenção',
+  'Outros',
+]
 
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Ração',

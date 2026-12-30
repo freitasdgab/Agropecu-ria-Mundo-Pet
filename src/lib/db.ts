@@ -3,7 +3,9 @@ import type {
   BackupPayload,
   Customer,
   DatabaseSnapshot,
+  Expense,
   NewCustomerInput,
+  NewExpenseInput,
   NewProductInput,
   NewSaleInput,
   Product,
@@ -12,19 +14,21 @@ import type {
   StockAdjustmentInput,
   StockMovement,
   UpdateCustomerInput,
+  UpdateExpenseInput,
   UpdateProductInput,
 } from '../types/domain.ts'
 import { createId, roundMoney, roundQuantity } from './format.ts'
 import { buildSeedSnapshot, createDefaultSettings } from './seedData.ts'
 
 const DB_NAME = 'agropecuaria_mundo_pet'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 const STORES = {
   products: 'products',
   customers: 'customers',
   sales: 'sales',
   movements: 'movements',
+  expenses: 'expenses',
   meta: 'meta',
 } as const
 
@@ -62,6 +66,9 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORES.movements)) {
         db.createObjectStore(STORES.movements, { keyPath: 'id' })
       }
+      if (!db.objectStoreNames.contains(STORES.expenses)) {
+        db.createObjectStore(STORES.expenses, { keyPath: 'id' })
+      }
       if (!db.objectStoreNames.contains(STORES.meta)) {
         db.createObjectStore(STORES.meta, { keyPath: 'key' })
       }
@@ -95,15 +102,23 @@ function waitForTransaction(tx: IDBTransaction): Promise<void> {
 export async function loadSnapshot(): Promise<DatabaseSnapshot> {
   const db = await openDatabase()
   const tx = db.transaction(
-    [STORES.products, STORES.customers, STORES.sales, STORES.movements, STORES.meta],
+    [
+      STORES.products,
+      STORES.customers,
+      STORES.sales,
+      STORES.movements,
+      STORES.expenses,
+      STORES.meta,
+    ],
     'readonly'
   )
 
-  const [products, customers, sales, movements, settingsRecord] = await Promise.all([
+  const [products, customers, sales, movements, expenses, settingsRecord] = await Promise.all([
     requestToPromise(tx.objectStore(STORES.products).getAll() as IDBRequest<Product[]>),
     requestToPromise(tx.objectStore(STORES.customers).getAll() as IDBRequest<Customer[]>),
     requestToPromise(tx.objectStore(STORES.sales).getAll() as IDBRequest<Sale[]>),
     requestToPromise(tx.objectStore(STORES.movements).getAll() as IDBRequest<StockMovement[]>),
+    requestToPromise(tx.objectStore(STORES.expenses).getAll() as IDBRequest<Expense[]>),
     requestToPromise(
       tx.objectStore(STORES.meta).get(SETTINGS_KEY) as IDBRequest<MetaRecord<AppSettings> | undefined>
     ),
@@ -111,12 +126,24 @@ export async function loadSnapshot(): Promise<DatabaseSnapshot> {
 
   await waitForTransaction(tx)
 
+  const defaults = createDefaultSettings()
+  const mergedSettings: AppSettings = {
+    ...defaults,
+    ...(settingsRecord?.value ?? {}),
+    staffNames:
+      settingsRecord?.value?.staffNames && settingsRecord.value.staffNames.length > 0
+        ? settingsRecord.value.staffNames
+        : defaults.staffNames,
+    ownerAuthEnabled: settingsRecord?.value?.ownerAuthEnabled ?? false,
+  }
+
   return {
     products: products.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     customers: customers.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     sales: sales.sort((a, b) => b.soldAt.localeCompare(a.soldAt)),
     movements: movements.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    settings: settingsRecord?.value ?? createDefaultSettings(),
+    expenses: expenses.sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
+    settings: mergedSettings,
   }
 }
 
@@ -446,6 +473,7 @@ export async function createSale(input: NewSaleInput): Promise<Sale> {
     paymentMethod: input.paymentMethod,
     paid: input.paid ?? input.paymentMethod !== 'fiado',
     status: 'concluida',
+    sellerName: input.sellerName?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
     soldAt,
     createdAt: now,
@@ -543,6 +571,97 @@ export async function setSalePaidStatus(saleId: string, paid: boolean): Promise<
   return updated
 }
 
+export async function createExpense(input: NewExpenseInput): Promise<Expense> {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    throw new Error('Informe um valor maior que zero.')
+  }
+
+  const db = await openDatabase()
+  const now = new Date().toISOString()
+  const expense: Expense = {
+    id: createId(),
+    description: input.description.trim(),
+    category: input.category,
+    supplier: input.supplier?.trim() || undefined,
+    amount: roundMoney(input.amount),
+    dueDate: input.dueDate,
+    paid: input.paid ?? true,
+    notes: input.notes?.trim() || undefined,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  const tx = db.transaction(STORES.expenses, 'readwrite')
+  tx.objectStore(STORES.expenses).put(expense)
+  await waitForTransaction(tx)
+  return expense
+}
+
+export async function updateExpense(input: UpdateExpenseInput): Promise<Expense> {
+  const db = await openDatabase()
+  const tx = db.transaction(STORES.expenses, 'readwrite')
+  const store = tx.objectStore(STORES.expenses)
+  const existing = (await requestToPromise(store.get(input.id))) as Expense | undefined
+
+  if (!existing) {
+    tx.abort()
+    throw new Error('Despesa não encontrada.')
+  }
+
+  const nextAmount =
+    input.amount !== undefined ? roundMoney(Math.max(0, input.amount)) : existing.amount
+  if (nextAmount <= 0) {
+    tx.abort()
+    throw new Error('Informe um valor maior que zero.')
+  }
+
+  const updated: Expense = {
+    ...existing,
+    description:
+      input.description !== undefined ? input.description.trim() : existing.description,
+    category: input.category ?? existing.category,
+    supplier:
+      input.supplier !== undefined ? input.supplier.trim() || undefined : existing.supplier,
+    amount: nextAmount,
+    dueDate: input.dueDate ?? existing.dueDate,
+    paid: input.paid ?? existing.paid,
+    notes: input.notes !== undefined ? input.notes.trim() || undefined : existing.notes,
+    updatedAt: new Date().toISOString(),
+  }
+
+  store.put(updated)
+  await waitForTransaction(tx)
+  return updated
+}
+
+export async function setExpensePaidStatus(expenseId: string, paid: boolean): Promise<Expense> {
+  const db = await openDatabase()
+  const tx = db.transaction(STORES.expenses, 'readwrite')
+  const store = tx.objectStore(STORES.expenses)
+  const existing = (await requestToPromise(store.get(expenseId))) as Expense | undefined
+
+  if (!existing) {
+    tx.abort()
+    throw new Error('Despesa não encontrada.')
+  }
+
+  const updated: Expense = {
+    ...existing,
+    paid,
+    updatedAt: new Date().toISOString(),
+  }
+  store.put(updated)
+  await waitForTransaction(tx)
+  return updated
+}
+
+export async function deleteExpense(expenseId: string): Promise<void> {
+  const db = await openDatabase()
+  const tx = db.transaction(STORES.expenses, 'readwrite')
+  tx.objectStore(STORES.expenses).delete(expenseId)
+  await waitForTransaction(tx)
+}
+
 export async function saveSettings(
   partial: Partial<Omit<AppSettings, 'updatedAt'>>
 ): Promise<AppSettings> {
@@ -567,7 +686,14 @@ export async function saveSettings(
 export async function replaceSnapshot(snapshot: DatabaseSnapshot): Promise<void> {
   const db = await openDatabase()
   const tx = db.transaction(
-    [STORES.products, STORES.customers, STORES.sales, STORES.movements, STORES.meta],
+    [
+      STORES.products,
+      STORES.customers,
+      STORES.sales,
+      STORES.movements,
+      STORES.expenses,
+      STORES.meta,
+    ],
     'readwrite'
   )
 
@@ -575,17 +701,20 @@ export async function replaceSnapshot(snapshot: DatabaseSnapshot): Promise<void>
   const customerStore = tx.objectStore(STORES.customers)
   const saleStore = tx.objectStore(STORES.sales)
   const movementStore = tx.objectStore(STORES.movements)
+  const expenseStore = tx.objectStore(STORES.expenses)
   const metaStore = tx.objectStore(STORES.meta)
 
   productStore.clear()
   customerStore.clear()
   saleStore.clear()
   movementStore.clear()
+  expenseStore.clear()
 
   for (const product of snapshot.products) productStore.put(product)
   for (const customer of snapshot.customers) customerStore.put(customer)
   for (const sale of snapshot.sales) saleStore.put(sale)
   for (const movement of snapshot.movements) movementStore.put(movement)
+  for (const expense of snapshot.expenses ?? []) expenseStore.put(expense)
   metaStore.put({ key: SETTINGS_KEY, value: snapshot.settings } satisfies MetaRecord<AppSettings>)
 
   await waitForTransaction(tx)
@@ -598,12 +727,13 @@ export async function exportBackup(): Promise<BackupPayload> {
 
   return {
     app: 'agropecuaria-mundo-pet',
-    version: 1,
+    version: 2,
     exportedAt,
     products: snapshot.products,
     customers: snapshot.customers,
     sales: snapshot.sales,
     movements: snapshot.movements,
+    expenses: snapshot.expenses,
     settings: updatedSettings,
   }
 }
@@ -621,7 +751,10 @@ export async function importBackup(rawJson: string): Promise<DatabaseSnapshot> {
   }
 
   const candidate = parsed as Partial<BackupPayload>
-  if (candidate.app !== 'agropecuaria-mundo-pet' || candidate.version !== 1) {
+  if (
+    candidate.app !== 'agropecuaria-mundo-pet' ||
+    (candidate.version !== 1 && candidate.version !== 2)
+  ) {
     throw new Error('Este arquivo não é um backup compatível do Agropecuária Mundo Pet.')
   }
   if (
@@ -633,14 +766,21 @@ export async function importBackup(rawJson: string): Promise<DatabaseSnapshot> {
     throw new Error('O backup está incompleto ou corrompido.')
   }
 
+  const defaults = createDefaultSettings()
   const snapshot: DatabaseSnapshot = {
     products: candidate.products,
     customers: candidate.customers,
     sales: candidate.sales,
     movements: candidate.movements,
+    expenses: Array.isArray(candidate.expenses) ? candidate.expenses : [],
     settings: {
-      ...createDefaultSettings(),
+      ...defaults,
       ...(candidate.settings ?? {}),
+      staffNames:
+        candidate.settings?.staffNames && candidate.settings.staffNames.length > 0
+          ? candidate.settings.staffNames
+          : defaults.staffNames,
+      ownerAuthEnabled: candidate.settings?.ownerAuthEnabled ?? false,
       updatedAt: new Date().toISOString(),
     },
   }
@@ -661,6 +801,7 @@ export async function clearAllData(): Promise<DatabaseSnapshot> {
     customers: [],
     sales: [],
     movements: [],
+    expenses: [],
     settings: createDefaultSettings(),
   }
   await replaceSnapshot(empty)

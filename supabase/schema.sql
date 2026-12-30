@@ -46,6 +46,7 @@ create table if not exists public.sales (
   payment_method text not null,
   paid boolean not null default true,
   status text not null default 'concluida',
+  seller_name text,
   notes text,
   sold_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -77,20 +78,44 @@ create table if not exists public.stock_movements (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  description text not null,
+  category text not null,
+  supplier text,
+  amount numeric(12, 2) not null default 0,
+  due_date date not null,
+  paid boolean not null default true,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.app_settings (
   id integer primary key default 1,
   store_name text not null default 'Agropecuária Mundo Pet',
   store_phone text not null default '',
   store_city text not null default '',
   low_stock_alert_enabled boolean not null default true,
+  staff_names jsonb not null default '["Dono", "Atendente"]'::jsonb,
+  owner_auth_enabled boolean not null default false,
+  owner_password_hash text,
+  owner_password_salt text,
   last_backup_at timestamptz,
   updated_at timestamptz not null default now()
 );
+
+alter table public.sales add column if not exists seller_name text;
+alter table public.app_settings add column if not exists staff_names jsonb not null default '["Dono", "Atendente"]'::jsonb;
+alter table public.app_settings add column if not exists owner_auth_enabled boolean not null default false;
+alter table public.app_settings add column if not exists owner_password_hash text;
+alter table public.app_settings add column if not exists owner_password_salt text;
 
 create index if not exists idx_sales_sold_at on public.sales (sold_at desc);
 create index if not exists idx_sale_items_sale_id on public.sale_items (sale_id);
 create index if not exists idx_stock_movements_product_id on public.stock_movements (product_id);
 create index if not exists idx_stock_movements_created_at on public.stock_movements (created_at desc);
+create index if not exists idx_expenses_due_date on public.expenses (due_date desc);
 
 -- Ative RLS antes de usar em produção com login de usuários:
 alter table public.products enable row level security;
@@ -98,6 +123,7 @@ alter table public.customers enable row level security;
 alter table public.sales enable row level security;
 alter table public.sale_items enable row level security;
 alter table public.stock_movements enable row level security;
+alter table public.expenses enable row level security;
 alter table public.app_settings enable row level security;
 
 -- Políticas de exemplo para usuários autenticados (ajuste conforme o controle de acesso desejado):
@@ -106,4 +132,5 @@ alter table public.app_settings enable row level security;
 -- create policy "authenticated_all_sales" on public.sales for all to authenticated using (true) with check (true);
 -- create policy "authenticated_all_sale_items" on public.sale_items for all to authenticated using (true) with check (true);
 -- create policy "authenticated_all_movements" on public.stock_movements for all to authenticated using (true) with check (true);
+-- create policy "authenticated_all_expenses" on public.expenses for all to authenticated using (true) with check (true);
 -- create policy "authenticated_all_settings" on public.app_settings for all to authenticated using (true) with check (true);

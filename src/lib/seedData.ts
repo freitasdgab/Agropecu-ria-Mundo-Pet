@@ -2,6 +2,7 @@ import type {
   AppSettings,
   Customer,
   DatabaseSnapshot,
+  Expense,
   PaymentMethod,
   Product,
   Sale,
@@ -16,6 +17,8 @@ export function createDefaultSettings(): AppSettings {
     storePhone: '',
     storeCity: '',
     lowStockAlertEnabled: true,
+    staffNames: ['Dono', 'Atendente'],
+    ownerAuthEnabled: false,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -263,6 +266,7 @@ export function buildSeedSnapshot(): DatabaseSnapshot {
     paymentMethod: PaymentMethod,
     paid: boolean,
     lines: Array<{ index: number; qty: number }>,
+    sellerName: string,
     discount = 0,
     notes?: string
   ): Sale => {
@@ -297,6 +301,7 @@ export function buildSeedSnapshot(): DatabaseSnapshot {
       paymentMethod,
       paid,
       status: 'concluida',
+      sellerName,
       notes,
       soldAt,
       createdAt: soldAt,
@@ -308,45 +313,45 @@ export function buildSeedSnapshot(): DatabaseSnapshot {
     makeSale(1001, 56, 9, customers[2], 'pix', true, [
       { index: 8, qty: 4 },
       { index: 9, qty: 2 },
-    ]),
+    ], 'Dono'),
     makeSale(1002, 49, 14, customers[0], 'dinheiro', true, [
       { index: 2, qty: 3 },
       { index: 0, qty: 1 },
-    ]),
+    ], 'Atendente'),
     makeSale(1003, 41, 11, customers[1], 'credito', true, [
       { index: 1, qty: 1 },
       { index: 6, qty: 2 },
-    ]),
+    ], 'Atendente'),
     makeSale(1004, 33, 16, customers[3], 'pix', true, [
       { index: 0, qty: 1 },
       { index: 4, qty: 1 },
       { index: 5, qty: 1 },
-    ], 10, 'Desconto fidelidade'),
+    ], 'Dono', 10, 'Desconto fidelidade'),
     makeSale(1005, 24, 10, customers[2], 'pix', true, [
       { index: 8, qty: 3 },
       { index: 2, qty: 2 },
-    ]),
+    ], 'Dono'),
     makeSale(1006, 17, 15, customers[4], 'debito', true, [
       { index: 3, qty: 1 },
       { index: 7, qty: 1 },
       { index: 5, qty: 1 },
-    ]),
+    ], 'Atendente'),
     makeSale(1007, 11, 9, customers[1], 'pix', true, [
       { index: 1, qty: 1 },
       { index: 6, qty: 1 },
-    ]),
+    ], 'Atendente'),
     makeSale(1008, 6, 17, customers[0], 'fiado', false, [
       { index: 2, qty: 2 },
       { index: 0, qty: 1 },
-    ], 0, 'Acertar no início do mês'),
+    ], 'Dono', 0, 'Acertar no início do mês'),
     makeSale(1009, 2, 11, null, 'dinheiro', true, [
       { index: 4, qty: 1 },
       { index: 5, qty: 1 },
-    ]),
+    ], 'Atendente'),
     makeSale(1010, 0, 10, customers[3], 'pix', true, [
       { index: 0, qty: 1 },
       { index: 3, qty: 1 },
-    ]),
+    ], 'Dono'),
   ]
 
   const movements: StockMovement[] = products.map((product) => ({
@@ -361,11 +366,71 @@ export function buildSeedSnapshot(): DatabaseSnapshot {
     createdAt: product.createdAt,
   }))
 
+  const dateDaysAgo = (daysAgo: number): string => isoDaysAgo(daysAgo).slice(0, 10)
+
+  const expenses: Expense[] = [
+    {
+      id: createId(),
+      description: 'Pedido mensal de rações cães e gatos',
+      category: 'Fornecedores',
+      supplier: 'Distribuidora Pet Sul',
+      amount: 640,
+      dueDate: dateDaysAgo(22),
+      paid: true,
+      createdAt: isoDaysAgo(22),
+      updatedAt: now,
+    },
+    {
+      id: createId(),
+      description: 'Sal mineral e ração postura',
+      category: 'Fornecedores',
+      supplier: 'AgroNutri Campo',
+      amount: 420,
+      dueDate: dateDaysAgo(12),
+      paid: true,
+      createdAt: isoDaysAgo(12),
+      updatedAt: now,
+    },
+    {
+      id: createId(),
+      description: 'Aluguel do ponto comercial',
+      category: 'Aluguel',
+      amount: 950,
+      dueDate: dateDaysAgo(10),
+      paid: true,
+      createdAt: isoDaysAgo(10),
+      updatedAt: now,
+    },
+    {
+      id: createId(),
+      description: 'Energia elétrica da loja',
+      category: 'Energia',
+      amount: 185.4,
+      dueDate: dateDaysAgo(5),
+      paid: true,
+      createdAt: isoDaysAgo(5),
+      updatedAt: now,
+    },
+    {
+      id: createId(),
+      description: 'Reposição de vermífugos e antipulgas',
+      category: 'Fornecedores',
+      supplier: 'VetBrasil Distribuição',
+      amount: 290,
+      dueDate: isoDaysAhead(5),
+      paid: false,
+      notes: 'Boleto bancário',
+      createdAt: isoDaysAgo(2),
+      updatedAt: now,
+    },
+  ]
+
   return {
     products,
     customers,
     sales,
     movements,
+    expenses,
     settings: {
       ...createDefaultSettings(),
       storeCity: 'Matriz',

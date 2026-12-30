@@ -32,6 +32,44 @@ export type SaleStatus = 'concluida' | 'cancelada'
 
 export type SyncMode = 'local' | 'supabase'
 
+export type ExpenseCategory =
+  | 'Fornecedores'
+  | 'Aluguel'
+  | 'Energia'
+  | 'Água'
+  | 'Internet'
+  | 'Salários'
+  | 'Impostos'
+  | 'Manutenção'
+  | 'Outros'
+
+export interface Expense {
+  id: string
+  description: string
+  category: ExpenseCategory
+  supplier?: string
+  amount: number
+  dueDate: string
+  paid: boolean
+  notes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface NewExpenseInput {
+  description: string
+  category: ExpenseCategory
+  supplier?: string
+  amount: number
+  dueDate: string
+  paid?: boolean
+  notes?: string
+}
+
+export interface UpdateExpenseInput extends Partial<NewExpenseInput> {
+  id: string
+}
+
 export interface Product {
   id: string
   sku: string
@@ -99,6 +137,7 @@ export interface Sale {
   paymentMethod: PaymentMethod
   paid: boolean
   status: SaleStatus
+  sellerName?: string
   notes?: string
   soldAt: string
   createdAt: string
@@ -110,6 +149,10 @@ export interface AppSettings {
   storePhone: string
   storeCity: string
   lowStockAlertEnabled: boolean
+  staffNames: string[]
+  ownerAuthEnabled: boolean
+  ownerPasswordHash?: string
+  ownerPasswordSalt?: string
   lastBackupAt?: string
   updatedAt: string
 }
@@ -119,12 +162,14 @@ export interface DatabaseSnapshot {
   customers: Customer[]
   sales: Sale[]
   movements: StockMovement[]
+  expenses: Expense[]
   settings: AppSettings
 }
 
-export interface BackupPayload extends DatabaseSnapshot {
+export interface BackupPayload extends Omit<DatabaseSnapshot, 'expenses'> {
+  expenses?: Expense[]
   app: 'agropecuaria-mundo-pet'
-  version: 1
+  version: 1 | 2
   exportedAt: string
 }
 
@@ -177,6 +222,7 @@ export interface NewSaleItemInput {
 export interface NewSaleInput {
   customerId?: string
   customerName?: string
+  sellerName?: string
   items: NewSaleItemInput[]
   discount?: number
   paymentMethod: PaymentMethod

@@ -2,6 +2,8 @@ import type {
   AppSettings,
   Customer,
   DatabaseSnapshot,
+  Expense,
+  ExpenseCategory,
   PaymentMethod,
   Product,
   ProductCategory,
@@ -58,6 +60,7 @@ interface SaleRow {
   payment_method: string
   paid: boolean
   status: string
+  seller_name: string | null
   notes: string | null
   sold_at: string
   created_at: string
@@ -88,12 +91,29 @@ interface MovementRow {
   created_at: string
 }
 
+interface ExpenseRow {
+  id: string
+  description: string
+  category: string
+  supplier: string | null
+  amount: number | string
+  due_date: string
+  paid: boolean
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
 interface SettingsRow {
   id: number
   store_name: string
   store_phone: string
   store_city: string
   low_stock_alert_enabled: boolean
+  staff_names: string[] | null
+  owner_auth_enabled: boolean | null
+  owner_password_hash: string | null
+  owner_password_salt: string | null
   last_backup_at: string | null
   updated_at: string
 }
@@ -176,6 +196,7 @@ export async function pushSnapshotToSupabase(snapshot: DatabaseSnapshot): Promis
       payment_method: s.paymentMethod,
       paid: s.paid,
       status: s.status,
+      seller_name: s.sellerName ?? null,
       notes: s.notes ?? null,
       sold_at: s.soldAt,
       created_at: s.createdAt,
@@ -226,12 +247,33 @@ export async function pushSnapshotToSupabase(snapshot: DatabaseSnapshot): Promis
     if (error) throw formatSupabaseError('enviar movimentações', error.message)
   }
 
+  if (snapshot.expenses.length > 0) {
+    const expenseRows: ExpenseRow[] = snapshot.expenses.map((e) => ({
+      id: e.id,
+      description: e.description,
+      category: e.category,
+      supplier: e.supplier ?? null,
+      amount: e.amount,
+      due_date: e.dueDate,
+      paid: e.paid,
+      notes: e.notes ?? null,
+      created_at: e.createdAt,
+      updated_at: e.updatedAt,
+    }))
+    const { error } = await client.from('expenses').upsert(expenseRows, { onConflict: 'id' })
+    if (error) throw formatSupabaseError('enviar despesas', error.message)
+  }
+
   const settingsRow: SettingsRow = {
     id: 1,
     store_name: snapshot.settings.storeName,
     store_phone: snapshot.settings.storePhone,
     store_city: snapshot.settings.storeCity,
     low_stock_alert_enabled: snapshot.settings.lowStockAlertEnabled,
+    staff_names: snapshot.settings.staffNames,
+    owner_auth_enabled: snapshot.settings.ownerAuthEnabled,
+    owner_password_hash: snapshot.settings.ownerPasswordHash ?? null,
+    owner_password_salt: snapshot.settings.ownerPasswordSalt ?? null,
     last_backup_at: snapshot.settings.lastBackupAt ?? null,
     updated_at: snapshot.settings.updatedAt,
   }
@@ -244,15 +286,23 @@ export async function pushSnapshotToSupabase(snapshot: DatabaseSnapshot): Promis
 export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
   const client = requireClient()
 
-  const [productsRes, customersRes, salesRes, saleItemsRes, movementsRes, settingsRes] =
-    await Promise.all([
-      client.from('products').select('*').order('name', { ascending: true }),
-      client.from('customers').select('*').order('name', { ascending: true }),
-      client.from('sales').select('*').order('sold_at', { ascending: false }),
-      client.from('sale_items').select('*'),
-      client.from('stock_movements').select('*').order('created_at', { ascending: false }),
-      client.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-    ])
+  const [
+    productsRes,
+    customersRes,
+    salesRes,
+    saleItemsRes,
+    movementsRes,
+    expensesRes,
+    settingsRes,
+  ] = await Promise.all([
+    client.from('products').select('*').order('name', { ascending: true }),
+    client.from('customers').select('*').order('name', { ascending: true }),
+    client.from('sales').select('*').order('sold_at', { ascending: false }),
+    client.from('sale_items').select('*'),
+    client.from('stock_movements').select('*').order('created_at', { ascending: false }),
+    client.from('expenses').select('*').order('due_date', { ascending: false }),
+    client.from('app_settings').select('*').eq('id', 1).maybeSingle(),
+  ])
 
   if (productsRes.error) throw formatSupabaseError('carregar produtos', productsRes.error.message)
   if (customersRes.error)
@@ -262,6 +312,7 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
     throw formatSupabaseError('carregar itens das vendas', saleItemsRes.error.message)
   if (movementsRes.error)
     throw formatSupabaseError('carregar movimentações', movementsRes.error.message)
+  if (expensesRes.error) throw formatSupabaseError('carregar despesas', expensesRes.error.message)
   if (settingsRes.error)
     throw formatSupabaseError('carregar configurações', settingsRes.error.message)
 
@@ -324,6 +375,7 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
     paymentMethod: row.payment_method as PaymentMethod,
     paid: row.paid,
     status: row.status as SaleStatus,
+    sellerName: row.seller_name ?? undefined,
     notes: row.notes ?? undefined,
     soldAt: row.sold_at,
     createdAt: row.created_at,
@@ -343,6 +395,20 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
     createdAt: row.created_at,
   }))
 
+  const expenses: Expense[] = ((expensesRes.data ?? []) as ExpenseRow[]).map((row) => ({
+    id: row.id,
+    description: row.description,
+    category: row.category as ExpenseCategory,
+    supplier: row.supplier ?? undefined,
+    amount: toNum(row.amount),
+    dueDate: row.due_date,
+    paid: row.paid,
+    notes: row.notes ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }))
+
+  const defaults = createDefaultSettings()
   const settingsRow = settingsRes.data as SettingsRow | null
   const settings: AppSettings = settingsRow
     ? {
@@ -350,10 +416,17 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
         storePhone: settingsRow.store_phone,
         storeCity: settingsRow.store_city,
         lowStockAlertEnabled: settingsRow.low_stock_alert_enabled,
+        staffNames:
+          Array.isArray(settingsRow.staff_names) && settingsRow.staff_names.length > 0
+            ? settingsRow.staff_names
+            : defaults.staffNames,
+        ownerAuthEnabled: Boolean(settingsRow.owner_auth_enabled),
+        ownerPasswordHash: settingsRow.owner_password_hash ?? undefined,
+        ownerPasswordSalt: settingsRow.owner_password_salt ?? undefined,
         lastBackupAt: settingsRow.last_backup_at ?? undefined,
         updatedAt: settingsRow.updated_at,
       }
-    : createDefaultSettings()
+    : defaults
 
-  return { products, customers, sales, movements, settings }
+  return { products, customers, sales, movements, expenses, settings }
 }

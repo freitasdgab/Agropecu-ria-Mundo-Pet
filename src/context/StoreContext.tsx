@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { createSalt, hashPassword, verifyPassword } from '../lib/auth.ts'
 import * as db from '../lib/db.ts'
 import { downloadTextFile, todayIsoDate } from '../lib/format.ts'
 import { createDefaultSettings } from '../lib/seedData.ts'
@@ -15,7 +16,9 @@ import { pullSnapshotFromSupabase, pushSnapshotToSupabase } from '../lib/sync.ts
 import type {
   AppSettings,
   Customer,
+  Expense,
   NewCustomerInput,
+  NewExpenseInput,
   NewProductInput,
   NewSaleInput,
   Product,
@@ -24,6 +27,7 @@ import type {
   StockMovement,
   SyncMode,
   UpdateCustomerInput,
+  UpdateExpenseInput,
   UpdateProductInput,
 } from '../types/domain.ts'
 
@@ -37,6 +41,7 @@ interface StoreContextValue {
   customers: Customer[]
   sales: Sale[]
   movements: StockMovement[]
+  expenses: Expense[]
   settings: AppSettings
   loading: boolean
   busy: boolean
@@ -45,6 +50,13 @@ interface StoreContextValue {
   syncMode: SyncMode
   supabaseConfigured: boolean
   lowStockProducts: Product[]
+  activeStaff: string
+  setActiveStaff: (name: string) => void
+  isOwnerAuthenticated: boolean
+  loginAsOwner: (password: string) => Promise<boolean>
+  logoutOwner: () => void
+  setupOwnerPassword: (newPassword: string, currentPassword?: string) => Promise<void>
+  disableOwnerAuth: (currentPassword: string) => Promise<void>
   clearFeedback: () => void
   refresh: () => Promise<void>
   addProduct: (input: NewProductInput) => Promise<Product>
@@ -54,6 +66,10 @@ interface StoreContextValue {
   addCustomer: (input: NewCustomerInput) => Promise<Customer>
   editCustomer: (input: UpdateCustomerInput) => Promise<Customer>
   removeCustomer: (customerId: string) => Promise<void>
+  addExpense: (input: NewExpenseInput) => Promise<Expense>
+  editExpense: (input: UpdateExpenseInput) => Promise<Expense>
+  removeExpense: (expenseId: string) => Promise<void>
+  toggleExpensePaid: (expenseId: string, paid: boolean) => Promise<void>
   registerSale: (input: NewSaleInput) => Promise<Sale>
   cancelExistingSale: (saleId: string) => Promise<void>
   toggleSalePaid: (saleId: string, paid: boolean) => Promise<void>
@@ -73,12 +89,30 @@ function getErrorMessage(err: unknown): string {
   return 'Ocorreu um erro inesperado.'
 }
 
+const OWNER_SESSION_KEY = 'mundo_pet_owner_unlocked'
+const ACTIVE_STAFF_KEY = 'mundo_pet_active_staff'
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [sales, setSales] = useState<Sale[]>([])
   const [movements, setMovements] = useState<StockMovement[]>([])
+  const [expenses, setExpenses] = useState<Expense[]>([])
   const [settings, setSettings] = useState<AppSettings>(() => createDefaultSettings())
+  const [activeStaff, setActiveStaffState] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(ACTIVE_STAFF_KEY) || 'Dono'
+    } catch {
+      return 'Dono'
+    }
+  })
+  const [ownerUnlocked, setOwnerUnlocked] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(OWNER_SESSION_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -92,10 +126,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCustomers(snapshot.customers)
       setSales(snapshot.sales)
       setMovements(snapshot.movements)
+      setExpenses(snapshot.expenses)
       setSettings(snapshot.settings)
+      setActiveStaffState((prev) =>
+        snapshot.settings.staffNames.includes(prev)
+          ? prev
+          : snapshot.settings.staffNames[0] ?? 'Dono'
+      )
     },
     []
   )
+
+  const setActiveStaff = useCallback((name: string) => {
+    setActiveStaffState(name)
+    try {
+      window.localStorage.setItem(ACTIVE_STAFF_KEY, name)
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
 
   const refresh = useCallback(async () => {
     try {
@@ -186,6 +235,134 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [runMutation]
   )
 
+  const addExpense = useCallback(
+    (input: NewExpenseInput) =>
+      runMutation(() => db.createExpense(input), 'Despesa registrada no caixa.'),
+    [runMutation]
+  )
+
+  const editExpense = useCallback(
+    (input: UpdateExpenseInput) =>
+      runMutation(() => db.updateExpense(input), 'Despesa atualizada.'),
+    [runMutation]
+  )
+
+  const removeExpense = useCallback(
+    (expenseId: string) =>
+      runMutation(() => db.deleteExpense(expenseId), 'Despesa removida.'),
+    [runMutation]
+  )
+
+  const toggleExpensePaid = useCallback(
+    async (expenseId: string, paid: boolean) => {
+      await runMutation(
+        () => db.setExpensePaidStatus(expenseId, paid),
+        paid ? 'Despesa marcada como paga.' : 'Despesa marcada como pendente.'
+      )
+    },
+    [runMutation]
+  )
+
+  const loginAsOwner = useCallback(
+    async (password: string): Promise<boolean> => {
+      const ok = await verifyPassword(
+        password,
+        settings.ownerPasswordSalt,
+        settings.ownerPasswordHash
+      )
+      if (ok) {
+        setOwnerUnlocked(true)
+        try {
+          window.sessionStorage.setItem(OWNER_SESSION_KEY, '1')
+        } catch {
+          // ignore
+        }
+        setFeedback({ type: 'success', message: 'Acesso do dono liberado.' })
+      }
+      return ok
+    },
+    [settings.ownerPasswordHash, settings.ownerPasswordSalt]
+  )
+
+  const logoutOwner = useCallback(() => {
+    setOwnerUnlocked(false)
+    try {
+      window.sessionStorage.removeItem(OWNER_SESSION_KEY)
+    } catch {
+      // ignore
+    }
+    setFeedback({ type: 'success', message: 'Modo equipe ativado (áreas do dono bloqueadas).' })
+  }, [])
+
+  const setupOwnerPassword = useCallback(
+    async (newPassword: string, currentPassword?: string) => {
+      if (newPassword.trim().length < 4) {
+        throw new Error('A senha do dono precisa ter pelo menos 4 caracteres.')
+      }
+      if (settings.ownerAuthEnabled && settings.ownerPasswordHash) {
+        const valid = await verifyPassword(
+          currentPassword ?? '',
+          settings.ownerPasswordSalt,
+          settings.ownerPasswordHash
+        )
+        if (!valid) {
+          throw new Error('Senha atual incorreta.')
+        }
+      }
+      const salt = createSalt()
+      const hash = await hashPassword(newPassword, salt)
+      await runMutation(
+        () =>
+          db.saveSettings({
+            ownerAuthEnabled: true,
+            ownerPasswordSalt: salt,
+            ownerPasswordHash: hash,
+          }),
+        'Login do dono configurado com sucesso.'
+      )
+      setOwnerUnlocked(true)
+      try {
+        window.sessionStorage.setItem(OWNER_SESSION_KEY, '1')
+      } catch {
+        // ignore
+      }
+    },
+    [runMutation, settings.ownerAuthEnabled, settings.ownerPasswordHash, settings.ownerPasswordSalt]
+  )
+
+  const disableOwnerAuth = useCallback(
+    async (currentPassword: string) => {
+      if (settings.ownerAuthEnabled && settings.ownerPasswordHash) {
+        const valid = await verifyPassword(
+          currentPassword,
+          settings.ownerPasswordSalt,
+          settings.ownerPasswordHash
+        )
+        if (!valid) {
+          throw new Error('Senha atual incorreta.')
+        }
+      }
+      await runMutation(
+        () =>
+          db.saveSettings({
+            ownerAuthEnabled: false,
+            ownerPasswordSalt: undefined,
+            ownerPasswordHash: undefined,
+          }),
+        'Login do dono desativado.'
+      )
+      setOwnerUnlocked(false)
+      try {
+        window.sessionStorage.removeItem(OWNER_SESSION_KEY)
+      } catch {
+        // ignore
+      }
+    },
+    [runMutation, settings.ownerAuthEnabled, settings.ownerPasswordHash, settings.ownerPasswordSalt]
+  )
+
+  const isOwnerAuthenticated = !settings.ownerAuthEnabled || ownerUnlocked
+
   const registerSale = useCallback(
     (input: NewSaleInput) =>
       runMutation(() => db.createSale(input), 'Venda registrada e estoque atualizado.'),
@@ -267,6 +444,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       customers,
       sales,
       movements,
+      expenses,
       settings,
       loading,
       busy,
@@ -275,6 +453,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       syncMode,
       supabaseConfigured: isSupabaseConfigured,
       lowStockProducts,
+      activeStaff,
+      setActiveStaff,
+      isOwnerAuthenticated,
+      loginAsOwner,
+      logoutOwner,
+      setupOwnerPassword,
+      disableOwnerAuth,
       clearFeedback,
       refresh,
       addProduct,
@@ -284,6 +469,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCustomer,
       editCustomer,
       removeCustomer,
+      addExpense,
+      editExpense,
+      removeExpense,
+      toggleExpensePaid,
       registerSale,
       cancelExistingSale,
       toggleSalePaid,
@@ -300,6 +489,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       customers,
       sales,
       movements,
+      expenses,
       settings,
       loading,
       busy,
@@ -307,6 +497,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       feedback,
       syncMode,
       lowStockProducts,
+      activeStaff,
+      setActiveStaff,
+      isOwnerAuthenticated,
+      loginAsOwner,
+      logoutOwner,
+      setupOwnerPassword,
+      disableOwnerAuth,
       clearFeedback,
       refresh,
       addProduct,
@@ -316,6 +513,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCustomer,
       editCustomer,
       removeCustomer,
+      addExpense,
+      editExpense,
+      removeExpense,
+      toggleExpensePaid,
       registerSale,
       cancelExistingSale,
       toggleSalePaid,

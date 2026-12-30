@@ -4,11 +4,14 @@ import {
   Database,
   Download,
   LayoutDashboard,
+  Lock,
+  LogOut,
   Package,
   PawPrint,
   Settings,
   ShoppingCart,
   Users,
+  Wallet,
   WifiOff,
   type LucideIcon,
 } from 'lucide-react'
@@ -20,8 +23,15 @@ export type AppTab =
   | 'vendas'
   | 'produtos'
   | 'clientes'
+  | 'caixa'
   | 'analise'
   | 'configuracoes'
+
+export const OWNER_ONLY_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
+  'caixa',
+  'analise',
+  'configuracoes',
+])
 
 interface NavItem {
   id: AppTab
@@ -35,6 +45,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'vendas', label: 'Vendas', shortLabel: 'Vendas', icon: ShoppingCart },
   { id: 'produtos', label: 'Produtos e Estoque', shortLabel: 'Estoque', icon: Package },
   { id: 'clientes', label: 'Clientes', shortLabel: 'Clientes', icon: Users },
+  { id: 'caixa', label: 'Fluxo de Caixa', shortLabel: 'Caixa', icon: Wallet },
   { id: 'analise', label: 'Análise Mensal', shortLabel: 'Análise', icon: BarChart3 },
   { id: 'configuracoes', label: 'Configurações', shortLabel: 'Config.', icon: Settings },
 ]
@@ -45,6 +56,11 @@ interface AppShellProps {
   storeName: string
   lowStockCount: number
   syncMode: SyncMode
+  activeStaff: string
+  ownerAuthEnabled: boolean
+  isOwnerAuthenticated: boolean
+  onRequestOwnerLogin: () => void
+  onOwnerLogout: () => void
   children: ReactNode
 }
 
@@ -54,9 +70,17 @@ export function AppShell({
   storeName,
   lowStockCount,
   syncMode,
+  activeStaff,
+  ownerAuthEnabled,
+  isOwnerAuthenticated,
+  onRequestOwnerLogin,
+  onOwnerLogout,
   children,
 }: AppShellProps) {
   const { isOnline, canInstall, promptInstall } = useNetworkStatus()
+
+  const isLocked = (tab: AppTab) =>
+    ownerAuthEnabled && !isOwnerAuthenticated && OWNER_ONLY_TABS.has(tab)
 
   return (
     <div className="min-h-dvh bg-[#f6f8f6] text-stone-900 lg:flex">
@@ -97,6 +121,8 @@ export function AppShell({
                   <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-stone-950 tabular-nums">
                     {lowStockCount}
                   </span>
+                ) : isLocked(item.id) ? (
+                  <Lock className="h-3.5 w-3.5 text-agro-300/80" />
                 ) : null}
               </button>
             )
@@ -104,6 +130,32 @@ export function AppShell({
         </nav>
 
         <div className="space-y-2 border-t border-white/10 px-4 py-4">
+          <div className="rounded-xl bg-white/5 px-3 py-2 text-xs text-agro-100/90">
+            Atendente: <strong className="text-white">{activeStaff}</strong>
+          </div>
+
+          {ownerAuthEnabled ? (
+            isOwnerAuthenticated ? (
+              <button
+                type="button"
+                onClick={onOwnerLogout}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-agro-100 transition hover:bg-white/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sair do modo dono
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onRequestOwnerLogin}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-3 py-2 text-xs font-bold text-stone-950 transition hover:bg-amber-300"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Entrar como dono
+              </button>
+            )
+          ) : null}
+
           {canInstall ? (
             <button
               type="button"
@@ -145,6 +197,28 @@ export function AppShell({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {ownerAuthEnabled ? (
+            isOwnerAuthenticated ? (
+              <button
+                type="button"
+                onClick={onOwnerLogout}
+                title="Sair do modo dono"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-700"
+              >
+                <LogOut className="h-3 w-3" />
+                Sair
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onRequestOwnerLogin}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-stone-950"
+              >
+                <Lock className="h-3 w-3" />
+                Dono
+              </button>
+            )
+          ) : null}
           {canInstall ? (
             <button
               type="button"
@@ -181,7 +255,7 @@ export function AppShell({
       {/* Mobile bottom nav */}
       <nav
         aria-label="Navegação móvel"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-stone-200 bg-white/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-stone-200 bg-white/95 px-0.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur lg:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
@@ -207,6 +281,8 @@ export function AppShell({
                   <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-white">
                     {lowStockCount}
                   </span>
+                ) : isLocked(item.id) ? (
+                  <Lock className="absolute -right-1 -top-1 h-3 w-3 text-amber-600" />
                 ) : null}
               </span>
               <span className="truncate">{item.shortLabel}</span>
