@@ -8,6 +8,7 @@ import {
   Minus,
   Package,
   Plus,
+  Printer,
   Receipt,
   Search,
   ShoppingCart,
@@ -29,6 +30,7 @@ import {
   roundQuantity,
   todayIsoDate,
 } from '../lib/format.ts'
+import { printSaleReceipt } from '../lib/receipt.ts'
 import type { PaymentMethod, Product, Sale } from '../types/domain.ts'
 
 interface CartItem {
@@ -58,6 +60,7 @@ export function SalesPage() {
     products,
     customers,
     sales,
+    settings,
     busy,
     registerSale,
     cancelExistingSale,
@@ -1009,37 +1012,55 @@ export function SalesPage() {
               </p>
             ) : null}
 
-            {selectedSale.status === 'concluida' ? (
-              <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-4">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleTogglePaid(selectedSale)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50 disabled:opacity-50"
-                >
-                  {selectedSale.paid ? (
-                    <>
-                      <Clock className="h-4 w-4" />
-                      Marcar pendente
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="h-4 w-4 text-agro-800" />
-                      Dar baixa no pagamento
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleCancelSale(selectedSale)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                >
-                  <Ban className="h-4 w-4" />
-                  Cancelar venda
-                </button>
-              </div>
-            ) : null}
+            <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  const opened = printSaleReceipt(selectedSale, settings)
+                  if (!opened) {
+                    window.alert(
+                      'O navegador bloqueou a janela de impressão. Permita pop-ups para imprimir o recibo.'
+                    )
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+              >
+                <Printer className="h-4 w-4" />
+                Imprimir recibo
+              </button>
+
+              {selectedSale.status === 'concluida' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleTogglePaid(selectedSale)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50 disabled:opacity-50"
+                  >
+                    {selectedSale.paid ? (
+                      <>
+                        <Clock className="h-4 w-4" />
+                        Marcar pendente
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 text-agro-800" />
+                        Dar baixa no pagamento
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleCancelSale(selectedSale)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    <Ban className="h-4 w-4" />
+                    Cancelar venda
+                  </button>
+                </>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </Modal>

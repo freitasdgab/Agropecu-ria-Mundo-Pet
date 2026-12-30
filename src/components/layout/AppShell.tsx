@@ -2,14 +2,17 @@ import type { ReactNode } from 'react'
 import {
   BarChart3,
   Database,
+  Download,
   LayoutDashboard,
   Package,
   PawPrint,
   Settings,
   ShoppingCart,
   Users,
+  WifiOff,
   type LucideIcon,
 } from 'lucide-react'
+import { useNetworkStatus } from '../../hooks/useNetworkStatus.ts'
 import type { SyncMode } from '../../types/domain.ts'
 
 export type AppTab =
@@ -53,6 +56,8 @@ export function AppShell({
   syncMode,
   children,
 }: AppShellProps) {
+  const { isOnline, canInstall, promptInstall } = useNetworkStatus()
+
   return (
     <div className="min-h-dvh bg-[#f6f8f6] text-stone-900 lg:flex">
       {/* Desktop sidebar */}
@@ -98,7 +103,25 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-4">
+        <div className="space-y-2 border-t border-white/10 px-4 py-4">
+          {canInstall ? (
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime-300 px-3 py-2 text-xs font-bold text-agro-950 transition hover:bg-lime-200"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Instalar aplicativo
+            </button>
+          ) : null}
+
+          {!isOnline ? (
+            <div className="flex items-center gap-2 rounded-xl bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
+              <WifiOff className="h-3.5 w-3.5 shrink-0" />
+              <span>Sem internet (offline)</span>
+            </div>
+          ) : null}
+
           <div className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs text-agro-100/90">
             <Database className="h-3.5 w-3.5 shrink-0 text-lime-300" />
             <span>
@@ -121,15 +144,33 @@ export function AppShell({
             </p>
           </div>
         </div>
-        {lowStockCount > 0 ? (
-          <button
-            type="button"
-            onClick={() => onSelectTab('produtos')}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900"
-          >
-            <span>{lowStockCount} baixo</span>
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {canInstall ? (
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-agro-900 px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              <Download className="h-3 w-3" />
+              Instalar
+            </button>
+          ) : null}
+          {!isOnline ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900">
+              <WifiOff className="h-3 w-3" />
+              Offline
+            </span>
+          ) : null}
+          {lowStockCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab('produtos')}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900"
+            >
+              <span>{lowStockCount} baixo</span>
+            </button>
+          ) : null}
+        </div>
       </header>
 
       {/* Main content */}
