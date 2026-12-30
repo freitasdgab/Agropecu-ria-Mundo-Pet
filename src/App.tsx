@@ -1,33 +1,46 @@
+import { useState } from 'react'
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Database,
+  BarChart3,
   Download,
   PawPrint,
+  Settings,
+  ShoppingCart,
   Sparkles,
   Trash2,
+  Users,
 } from 'lucide-react'
+import { AppShell, type AppTab } from './components/layout/AppShell.tsx'
+import { EmptyState } from './components/ui/EmptyState.tsx'
+import { FeedbackToast } from './components/ui/FeedbackToast.tsx'
 import { useStore } from './context/StoreContext.tsx'
 import { formatDateTime } from './lib/format.ts'
+import { DashboardPage } from './pages/DashboardPage.tsx'
+import { ProductsPage } from './pages/ProductsPage.tsx'
 
 export default function App() {
   const {
+    settings,
     products,
     customers,
     sales,
-    movements,
     lowStockProducts,
-    settings,
     loading,
     busy,
-    error,
     feedback,
     syncMode,
+    clearFeedback,
     populateSeedData,
     downloadBackupJson,
     resetAllData,
-    clearFeedback,
   } = useStore()
+
+  const [activeTab, setActiveTab] = useState<AppTab>('dashboard')
+  const [openNewProductSignal, setOpenNewProductSignal] = useState(0)
+
+  const handleOpenNewProduct = () => {
+    setActiveTab('produtos')
+    setOpenNewProductSignal((prev) => prev + 1)
+  }
 
   const handleLoadSeed = () => {
     const hasData = products.length > 0 || customers.length > 0 || sales.length > 0
@@ -45,125 +58,116 @@ export default function App() {
     void resetAllData()
   }
 
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#f6f8f6] p-6">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-agro-900 text-lime-200">
+          <PawPrint className="h-6 w-6 animate-pulse" />
+        </div>
+        <p className="mt-3 text-sm font-medium text-stone-600">Carregando dados da loja...</p>
+      </div>
+    )
+  }
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-2xl rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-agro-900 text-lime-200">
-              <PawPrint className="h-7 w-7" />
-            </div>
+    <>
+      <AppShell
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        storeName={settings.storeName}
+        lowStockCount={lowStockProducts.length}
+        syncMode={syncMode}
+      >
+        {activeTab === 'dashboard' ? (
+          <DashboardPage
+            onNavigate={setActiveTab}
+            onOpenNewProduct={handleOpenNewProduct}
+          />
+        ) : null}
+
+        {activeTab === 'produtos' ? (
+          <ProductsPage openNewSignal={openNewProductSignal} />
+        ) : null}
+
+        {activeTab === 'vendas' ? (
+          <EmptyState
+            icon={<ShoppingCart className="h-6 w-6" />}
+            title="Módulo de Vendas (Etapa 4)"
+            description="Na próxima etapa serão implementados o PDV/carrinho, descontos, formas de pagamento (Pix, dinheiro, cartão e fiado) e histórico com estorno."
+          />
+        ) : null}
+
+        {activeTab === 'clientes' ? (
+          <EmptyState
+            icon={<Users className="h-6 w-6" />}
+            title="Módulo de Clientes (Etapa 4)"
+            description="Na próxima etapa serão implementados o cadastro completo de clientes, informações dos pets, saldo fiado e histórico de compras."
+          />
+        ) : null}
+
+        {activeTab === 'analise' ? (
+          <EmptyState
+            icon={<BarChart3 className="h-6 w-6" />}
+            title="Análise Mensal (Etapa 5)"
+            description="Na Etapa 5 entrarão os gráficos completos de receita, lucro por categoria, formas de pagamento e ranking de produtos mais vendidos."
+          />
+        ) : null}
+
+        {activeTab === 'configuracoes' ? (
+          <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-bold text-stone-900">Agropecuária Mundo Pet</h1>
-              <p className="text-sm text-stone-600">
-                Etapa 2 concluída: banco local (IndexedDB), backup JSON e base Supabase prontos.
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900">Configurações</h1>
+              <p className="mt-1 text-sm text-stone-600">
+                Gerenciamento de dados locais e backup. As preferências completas e importação
+                entram na Etapa 5.
               </p>
             </div>
-          </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-agro-50 px-3 py-1 text-xs font-medium text-agro-800 ring-1 ring-agro-200">
-            <Database className="h-3.5 w-3.5" />
-            {syncMode === 'supabase' ? 'Supabase configurado' : 'Modo local (offline)'}
-          </span>
-        </div>
+            <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center gap-2.5 text-stone-900">
+                <Settings className="h-5 w-5 text-agro-800" />
+                <h2 className="text-base font-bold">Dados locais e backup</h2>
+              </div>
+              <p className="mt-1 text-xs text-stone-500">
+                Último backup exportado:{' '}
+                <strong className="text-stone-800">{formatDateTime(settings.lastBackupAt)}</strong>
+              </p>
 
-        {feedback ? (
-          <div
-            role="status"
-            className={`mt-5 flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${
-              feedback.type === 'success'
-                ? 'bg-agro-50 text-agro-900 ring-1 ring-agro-200'
-                : 'bg-red-50 text-red-800 ring-1 ring-red-200'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              {feedback.type === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-              )}
-              {feedback.message}
-            </span>
-            <button
-              type="button"
-              onClick={clearFeedback}
-              className="text-xs font-semibold underline underline-offset-2"
-            >
-              Fechar
-            </button>
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleLoadSeed}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-agro-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-agro-800 disabled:opacity-60"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Carregar dados de exemplo
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void downloadBackupJson()}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:opacity-60"
+                >
+                  <Download className="h-4 w-4" />
+                  Exportar backup JSON
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleReset}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Limpar dados locais
+                </button>
+              </div>
+            </div>
           </div>
         ) : null}
+      </AppShell>
 
-        {error && !feedback ? (
-          <div className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="Produtos" value={loading ? '...' : String(products.length)} />
-          <StatCard label="Clientes" value={loading ? '...' : String(customers.length)} />
-          <StatCard label="Vendas" value={loading ? '...' : String(sales.length)} />
-          <StatCard label="Movimentações" value={loading ? '...' : String(movements.length)} />
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-4 py-3 text-xs text-stone-600">
-          <span>
-            Estoque baixo: <strong className="text-stone-900">{lowStockProducts.length}</strong>{' '}
-            {lowStockProducts.length === 1 ? 'item' : 'itens'}
-          </span>
-          <span>
-            Último backup:{' '}
-            <strong className="text-stone-900">{formatDateTime(settings.lastBackupAt)}</strong>
-          </span>
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            disabled={busy || loading}
-            onClick={handleLoadSeed}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-agro-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-agro-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            Carregar dados de exemplo
-          </button>
-
-          <button
-            type="button"
-            disabled={busy || loading}
-            onClick={() => void downloadBackupJson()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Download className="h-4 w-4" />
-            Exportar backup JSON
-          </button>
-
-          <button
-            type="button"
-            disabled={busy || loading}
-            onClick={handleReset}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Trash2 className="h-4 w-4" />
-            Limpar dados
-          </button>
-        </div>
-
-        <p className="mt-6 border-t border-stone-200 pt-4 text-xs text-stone-500">
-          Próxima parte sugerida (Etapa 3): estrutura de navegação (menu lateral/inferior),
-          dashboard inicial e cadastro completo de produtos com controle de estoque.
-        </p>
-      </div>
-    </main>
-  )
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
-      <p className="text-xs font-medium text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-stone-900 tabular-nums">{value}</p>
-    </div>
+      <FeedbackToast feedback={feedback} onClose={clearFeedback} />
+    </>
   )
 }
