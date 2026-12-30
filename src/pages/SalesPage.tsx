@@ -78,6 +78,7 @@ export function SalesPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix')
   const [paid, setPaid] = useState(true)
   const [discountText, setDiscountText] = useState('')
+  const [cashReceivedText, setCashReceivedText] = useState('')
   const [saleDate, setSaleDate] = useState(todayIsoDate())
   const [notes, setNotes] = useState('')
   const [posError, setPosError] = useState<string | null>(null)
@@ -226,6 +227,7 @@ export function SalesPage() {
   const clearCart = () => {
     setCart([])
     setDiscountText('')
+    setCashReceivedText('')
     setNotes('')
     setSelectedCustomerId('')
     setPaymentMethod('pix')
@@ -348,6 +350,13 @@ export function SalesPage() {
       'text/csv;charset=utf-8'
     )
   }
+
+  const cashChange = useMemo(() => {
+    if (paymentMethod !== 'dinheiro') return null
+    const received = parseDecimal(cashReceivedText)
+    if (received <= 0) return null
+    return roundMoney(received - cartTotals.total)
+  }, [paymentMethod, cashReceivedText, cartTotals.total])
 
   const pendingCount = useMemo(
     () => sales.filter((sale) => sale.status === 'concluida' && !sale.paid).length,
@@ -771,6 +780,42 @@ export function SalesPage() {
                     {formatCurrency(cartTotals.estimatedProfit)}
                   </span>
                 </div>
+
+                {paymentMethod === 'dinheiro' && cartTotals.total > 0 ? (
+                  <div className="mt-2 space-y-1.5 border-t border-stone-200 pt-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="sale-cash-received"
+                        className="text-xs font-semibold text-stone-700"
+                      >
+                        Valor recebido (R$)
+                      </label>
+                      <input
+                        id="sale-cash-received"
+                        type="text"
+                        inputMode="decimal"
+                        value={cashReceivedText}
+                        onChange={(event) => setCashReceivedText(event.target.value)}
+                        placeholder={toInputText(cartTotals.total)}
+                        className="w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-right text-xs font-semibold tabular-nums focus:border-agro-600 focus:outline-none"
+                      />
+                    </div>
+                    {cashChange !== null ? (
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className={cashChange >= 0 ? 'text-agro-900' : 'text-red-700'}>
+                          {cashChange >= 0 ? 'Troco' : 'Faltam'}
+                        </span>
+                        <span
+                          className={`tabular-nums ${
+                            cashChange >= 0 ? 'text-agro-900' : 'text-red-700'
+                          }`}
+                        >
+                          {formatCurrency(Math.abs(cashChange))}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               <button

@@ -4,6 +4,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   ArrowUpDown,
+  ClipboardList,
   Edit3,
   FileSpreadsheet,
   Package,
@@ -11,6 +12,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
+import { RestockModal } from '../components/products/RestockModal.tsx'
 import { EmptyState } from '../components/ui/EmptyState.tsx'
 import { Modal } from '../components/ui/Modal.tsx'
 import { useStore } from '../context/StoreContext.tsx'
@@ -97,6 +99,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
   const {
     products,
     movements,
+    settings,
     lowStockProducts,
     busy,
     addProduct,
@@ -122,6 +125,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
   const [movementQty, setMovementQty] = useState('1')
   const [movementReason, setMovementReason] = useState('')
   const [stockError, setStockError] = useState<string | null>(null)
+  const [restockModalOpen, setRestockModalOpen] = useState(false)
 
   const openCreateModal = () => {
     setEditingProduct(null)
@@ -361,6 +365,15 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setRestockModalOpen(true)}
+            disabled={lowStockProducts.length === 0}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ClipboardList className="h-4 w-4" />
+            Lista de compras ({lowStockProducts.length})
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -1074,6 +1087,12 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
           </form>
         ) : null}
       </Modal>
+      <RestockModal
+        open={restockModalOpen}
+        onClose={() => setRestockModalOpen(false)}
+        products={products}
+        storeName={settings.storeName}
+      />
     </div>
   )
 }
