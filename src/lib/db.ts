@@ -564,7 +564,7 @@ export async function saveSettings(
   return updated
 }
 
-async function replaceSnapshot(snapshot: DatabaseSnapshot): Promise<void> {
+export async function replaceSnapshot(snapshot: DatabaseSnapshot): Promise<void> {
   const db = await openDatabase()
   const tx = db.transaction(
     [STORES.products, STORES.customers, STORES.sales, STORES.movements, STORES.meta],

@@ -179,3 +179,48 @@ export function printSaleReceipt(sale: Sale, settings: AppSettings): boolean {
   }, 200)
   return true
 }
+
+export function buildWhatsappShareUrl(
+  sale: Sale,
+  settings: AppSettings,
+  customerPhone?: string
+): string {
+  const statusText =
+    sale.status === 'cancelada'
+      ? 'Cancelada'
+      : sale.paid
+        ? 'Pago'
+        : 'Pagamento pendente'
+
+  const lines = [
+    `*${settings.storeName || 'Agropecuária Mundo Pet'}*`,
+    `Comprovante não fiscal — Venda #${sale.code}`,
+    `Data: ${formatDateTime(sale.soldAt)}`,
+    `Cliente: ${sale.customerName}`,
+    '',
+    '*Itens:*',
+    ...sale.items.map(
+      (item) =>
+        `• ${formatNumber(item.quantity)} ${item.unit} ${item.productName} — ${formatCurrency(item.subtotal)}`
+    ),
+    '',
+    `Subtotal: ${formatCurrency(sale.subtotal)}`,
+  ]
+
+  if (sale.discount > 0) {
+    lines.push(`Desconto: - ${formatCurrency(sale.discount)}`)
+  }
+  lines.push(`*Total: ${formatCurrency(sale.total)}*`)
+  lines.push(`Pagamento: ${PAYMENT_METHOD_LABELS[sale.paymentMethod]} (${statusText})`)
+  if (sale.notes) {
+    lines.push(`Obs.: ${sale.notes}`)
+  }
+  lines.push('', 'Obrigado pela preferência!')
+
+  const rawDigits = (customerPhone ?? '').replace(/\D/g, '')
+  const phone =
+    rawDigits.length === 10 || rawDigits.length === 11 ? `55${rawDigits}` : rawDigits
+
+  const encoded = encodeURIComponent(lines.join('\n'))
+  return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`
+}

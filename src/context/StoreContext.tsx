@@ -11,6 +11,7 @@ import * as db from '../lib/db.ts'
 import { downloadTextFile, todayIsoDate } from '../lib/format.ts'
 import { createDefaultSettings } from '../lib/seedData.ts'
 import { getSyncMode, isSupabaseConfigured } from '../lib/supabase.ts'
+import { pullSnapshotFromSupabase, pushSnapshotToSupabase } from '../lib/sync.ts'
 import type {
   AppSettings,
   Customer,
@@ -61,6 +62,8 @@ interface StoreContextValue {
   restoreBackupJson: (rawJson: string) => Promise<void>
   populateSeedData: () => Promise<void>
   resetAllData: () => Promise<void>
+  syncPushToSupabase: () => Promise<void>
+  syncPullFromSupabase: () => Promise<void>
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null)
@@ -239,6 +242,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await runMutation(() => db.clearAllData(), 'Todos os dados locais foram limpos.')
   }, [runMutation])
 
+  const syncPushToSupabase = useCallback(async () => {
+    await runMutation(async () => {
+      const snapshot = await db.loadSnapshot()
+      await pushSnapshotToSupabase(snapshot)
+    }, 'Dados enviados para o Supabase com sucesso.')
+  }, [runMutation])
+
+  const syncPullFromSupabase = useCallback(async () => {
+    await runMutation(async () => {
+      const remote = await pullSnapshotFromSupabase()
+      await db.replaceSnapshot(remote)
+    }, 'Dados baixados do Supabase com sucesso.')
+  }, [runMutation])
+
   const lowStockProducts = useMemo(
     () => products.filter((p) => p.active && p.stock <= p.minStock),
     [products]
@@ -275,6 +292,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreBackupJson,
       populateSeedData,
       resetAllData,
+      syncPushToSupabase,
+      syncPullFromSupabase,
     }),
     [
       products,
@@ -305,6 +324,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreBackupJson,
       populateSeedData,
       resetAllData,
+      syncPushToSupabase,
+      syncPullFromSupabase,
     ]
   )
 

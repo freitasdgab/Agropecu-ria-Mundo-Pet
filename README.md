@@ -14,7 +14,7 @@ Funciona **100% offline no navegador** usando **IndexedDB**, com exportação/im
   - Seleção rápida de produtos com busca/categoria, controle de quantidade limitado ao estoque, edição de preço unitário e desconto em R$.
   - Formas de pagamento: Pix, Dinheiro, Débito, Crédito e Fiado (com marcação automática de pendente).
   - Baixa automática no estoque ao finalizar e estorno automático ao cancelar.
-  - Histórico com filtros, detalhes da venda, **comprovante não fiscal imprimível** e exportação CSV.
+  - Histórico com filtros, detalhes da venda, **comprovante não fiscal imprimível**, **envio rápido pelo WhatsApp** e exportação CSV.
 - **Produtos e Estoque**
   - Catálogo com busca sem acento, filtro por categoria e filtro de estoque baixo.
   - Cálculo de margem, alerta de validade próxima (≤ 30 dias) e status ativo/inativo.
@@ -34,6 +34,7 @@ Funciona **100% offline no navegador** usando **IndexedDB**, com exportação/im
   - Dados exibidos da loja e preferência de alerta de estoque baixo.
   - Exportação e restauração de backup completo em JSON.
   - Exportações CSV (Produtos, Clientes e Vendas).
+  - Botões manuais de **envio e download (push/pull)** para o Supabase quando `.env` estiver configurado.
   - Carregamento de dados de exemplo e limpeza dos dados locais.
 - **Acabamento e resiliência (PWA)**
   - Botão de **instalação do aplicativo** (quando disponível pelo navegador) e aviso de **modo offline**.
@@ -85,7 +86,7 @@ src/
     ui/{EmptyState,ErrorBoundary,FeedbackToast,Modal}.tsx
   context/StoreContext.tsx
   hooks/useNetworkStatus.ts
-  lib/{db,format,receipt,seedData,supabase}.ts
+  lib/{db,format,receipt,seedData,supabase,sync}.ts
   pages/{Analytics,Customers,Dashboard,Products,Sales,Settings}Page.tsx
   types/domain.ts
   App.tsx

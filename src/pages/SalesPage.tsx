@@ -5,6 +5,7 @@ import {
   Clock,
   Eye,
   FileSpreadsheet,
+  MessageCircle,
   Minus,
   Package,
   Plus,
@@ -30,7 +31,7 @@ import {
   roundQuantity,
   todayIsoDate,
 } from '../lib/format.ts'
-import { printSaleReceipt } from '../lib/receipt.ts'
+import { buildWhatsappShareUrl, printSaleReceipt } from '../lib/receipt.ts'
 import type { PaymentMethod, Product, Sale } from '../types/domain.ts'
 
 interface CartItem {
@@ -87,6 +88,15 @@ export function SalesPage() {
   const [paymentFilter, setPaymentFilter] = useState<string>('todos')
   const [onlyPending, setOnlyPending] = useState(false)
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null)
+  const [lastCompletedSale, setLastCompletedSale] = useState<Sale | null>(null)
+
+  const customerPhoneMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const customer of customers) {
+      map.set(customer.id, customer.phone)
+    }
+    return map
+  }, [customers])
 
   const productMap = useMemo(() => {
     const map = new Map<string, Product>()
@@ -239,7 +249,7 @@ export function SalesPage() {
     const soldAt = saleDate ? new Date(`${saleDate}T${timePart}`).toISOString() : now.toISOString()
 
     try {
-      await registerSale({
+      const created = await registerSale({
         customerId: selectedCustomerId || undefined,
         items: cartTotals.enriched.map((line) => ({
           productId: line.productId,
@@ -253,6 +263,7 @@ export function SalesPage() {
         soldAt,
       })
       clearCart()
+      setLastCompletedSale(created)
     } catch (err) {
       setPosError(err instanceof Error ? err.message : 'Não foi possível finalizar a venda.')
     }
@@ -515,6 +526,55 @@ export function SalesPage() {
               {posError ? (
                 <div className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-800 ring-1 ring-red-200">
                   {posError}
+                </div>
+              ) : null}
+
+              {lastCompletedSale && cart.length === 0 ? (
+                <div className="space-y-2.5 rounded-xl border border-agro-200 bg-agro-50 p-3.5 text-xs text-agro-950">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold">
+                      Venda #{lastCompletedSale.code} registrada ({formatCurrency(lastCompletedSale.total)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLastCompletedSale(null)}
+                      className="cursor-pointer font-semibold text-agro-800 underline"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const opened = printSaleReceipt(lastCompletedSale, settings)
+                        if (!opened) {
+                          window.alert(
+                            'O navegador bloqueou a janela de impressão. Permita pop-ups para imprimir o recibo.'
+                          )
+                        }
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 font-semibold text-stone-800 ring-1 ring-stone-300 hover:bg-stone-50"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Imprimir recibo
+                    </button>
+                    <a
+                      href={buildWhatsappShareUrl(
+                        lastCompletedSale,
+                        settings,
+                        lastCompletedSale.customerId
+                          ? customerPhoneMap.get(lastCompletedSale.customerId)
+                          : undefined
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-agro-900 px-2.5 py-1.5 font-semibold text-white hover:bg-agro-800"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      WhatsApp
+                    </a>
+                  </div>
                 </div>
               ) : null}
 
@@ -1013,6 +1073,22 @@ export function SalesPage() {
             ) : null}
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-4">
+              <a
+                href={buildWhatsappShareUrl(
+                  selectedSale,
+                  settings,
+                  selectedSale.customerId
+                    ? customerPhoneMap.get(selectedSale.customerId)
+                    : undefined
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp
+              </a>
+
               <button
                 type="button"
                 onClick={() => {

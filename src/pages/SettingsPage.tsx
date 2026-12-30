@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Building2,
   CheckCircle2,
+  CloudDownload,
+  CloudUpload,
   Database,
   Download,
   FileSpreadsheet,
@@ -34,6 +36,8 @@ export function SettingsPage() {
     restoreBackupJson,
     populateSeedData,
     resetAllData,
+    syncPushToSupabase,
+    syncPullFromSupabase,
   } = useStore()
 
   const [storeName, setStoreName] = useState(settings.storeName)
@@ -408,6 +412,46 @@ export function SettingsPage() {
             )}
             {syncMode === 'supabase' ? 'Configurado' : 'Modo local'}
           </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            disabled={busy || syncMode !== 'supabase'}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  'Enviar os dados locais atuais para o Supabase? Registros com o mesmo ID serão atualizados.'
+                )
+              ) {
+                return
+              }
+              void syncPushToSupabase()
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-agro-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-agro-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CloudUpload className="h-4 w-4" />
+            Enviar para o Supabase
+          </button>
+
+          <button
+            type="button"
+            disabled={busy || syncMode !== 'supabase'}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  'Baixar os dados do Supabase e substituir os dados locais deste navegador?'
+                )
+              ) {
+                return
+              }
+              void syncPullFromSupabase()
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CloudDownload className="h-4 w-4" />
+            Baixar do Supabase
+          </button>
         </div>
       </section>
 
