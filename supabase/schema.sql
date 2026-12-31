@@ -45,6 +45,7 @@ create table if not exists public.sales (
   estimated_profit numeric(12, 2) not null default 0,
   payment_method text not null,
   paid boolean not null default true,
+  paid_at timestamptz,
   status text not null default 'concluida',
   seller_name text,
   notes text,
@@ -106,6 +107,7 @@ create table if not exists public.app_settings (
 );
 
 alter table public.sales add column if not exists seller_name text;
+alter table public.sales add column if not exists paid_at timestamptz;
 alter table public.app_settings add column if not exists staff_names jsonb not null default '["Dono", "Atendente"]'::jsonb;
 alter table public.app_settings add column if not exists owner_auth_enabled boolean not null default false;
 alter table public.app_settings add column if not exists owner_password_hash text;

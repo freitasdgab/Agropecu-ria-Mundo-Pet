@@ -101,8 +101,16 @@ export function CashFlowPage() {
     const monthSales = sales.filter(
       (sale) => sale.status === 'concluida' && toYearMonth(sale.soldAt) === selectedMonth
     )
+    // Entradas contam no mês em que o dinheiro entrou (importa para o fiado)
     const paidSalesTotal = roundMoney(
-      monthSales.filter((s) => s.paid).reduce((acc, s) => acc + s.total, 0)
+      sales
+        .filter(
+          (s) =>
+            s.status === 'concluida' &&
+            s.paid &&
+            toYearMonth(s.paidAt ?? s.soldAt) === selectedMonth
+        )
+        .reduce((acc, s) => acc + s.total, 0)
     )
     const pendingSalesTotal = roundMoney(
       monthSales.filter((s) => !s.paid).reduce((acc, s) => acc + s.total, 0)
@@ -130,9 +138,9 @@ export function CashFlowPage() {
     )
 
     const cashBalance = roundMoney(paidSalesTotal - paidExpensesTotal)
-    const netProfitEstimate = roundMoney(
-      grossProfitTotal - paidExpensesTotal - pendingExpensesTotal
-    )
+    // O custo dos produtos já foi descontado no lucro de cada venda,
+    // então a compra de fornecedores não entra de novo aqui
+    const netProfitEstimate = roundMoney(grossProfitTotal - otherExpensesTotal)
 
     const categoryTotals = EXPENSE_CATEGORIES.map((category) => ({
       category,

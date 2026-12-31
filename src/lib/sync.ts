@@ -59,6 +59,7 @@ interface SaleRow {
   estimated_profit: number | string
   payment_method: string
   paid: boolean
+  paid_at: string | null
   status: string
   seller_name: string | null
   notes: string | null
@@ -195,6 +196,7 @@ export async function pushSnapshotToSupabase(snapshot: DatabaseSnapshot): Promis
       estimated_profit: s.estimatedProfit,
       payment_method: s.paymentMethod,
       paid: s.paid,
+      paid_at: s.paidAt ?? null,
       status: s.status,
       seller_name: s.sellerName ?? null,
       notes: s.notes ?? null,
@@ -374,6 +376,7 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
     estimatedProfit: toNum(row.estimated_profit),
     paymentMethod: row.payment_method as PaymentMethod,
     paid: row.paid,
+    paidAt: row.paid_at ?? undefined,
     status: row.status as SaleStatus,
     sellerName: row.seller_name ?? undefined,
     notes: row.notes ?? undefined,

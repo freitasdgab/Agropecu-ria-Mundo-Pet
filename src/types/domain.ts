@@ -136,6 +136,8 @@ export interface Sale {
   estimatedProfit: number
   paymentMethod: PaymentMethod
   paid: boolean
+  /** Quando o dinheiro entrou. Vendas antigas não têm: usar soldAt. */
+  paidAt?: string
   status: SaleStatus
   sellerName?: string
   notes?: string

@@ -460,6 +460,8 @@ export async function createSale(input: NewSaleInput): Promise<Sale> {
     saleItems.reduce((acc, item) => acc + item.unitCost * item.quantity, 0)
   )
 
+  const paid = input.paid ?? input.paymentMethod !== 'fiado'
+
   const sale: Sale = {
     id: saleId,
     code: nextCode,
@@ -471,7 +473,8 @@ export async function createSale(input: NewSaleInput): Promise<Sale> {
     total,
     estimatedProfit: roundMoney(total - totalCost),
     paymentMethod: input.paymentMethod,
-    paid: input.paid ?? input.paymentMethod !== 'fiado',
+    paid,
+    paidAt: paid ? soldAt : undefined,
     status: 'concluida',
     sellerName: input.sellerName?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
@@ -561,10 +564,12 @@ export async function setSalePaidStatus(saleId: string, paid: boolean): Promise<
     throw new Error('Venda não encontrada.')
   }
 
+  const now = new Date().toISOString()
   const updated: Sale = {
     ...sale,
     paid,
-    updatedAt: new Date().toISOString(),
+    paidAt: paid ? now : undefined,
+    updatedAt: now,
   }
   saleStore.put(updated)
   await waitForTransaction(tx)
