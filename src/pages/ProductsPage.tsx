@@ -554,8 +554,10 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
                         className={`hover:bg-stone-50/80 ${!product.active ? 'opacity-60' : ''}`}
                       >
                         <td className="px-4 py-3">
-                          <ProductPhoto src={product.photo} name={product.name} />
-                          <div className="font-semibold text-stone-900">{product.name}</div>
+                          <div className="flex items-center gap-2 font-semibold text-stone-900">
+                            <ProductPhoto src={product.photo} name={product.name} />
+                            {product.name}
+                          </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-stone-500">
                             <span className="font-mono">{product.sku}</span>
                             {product.supplier ? <span>· {product.supplier}</span> : null}

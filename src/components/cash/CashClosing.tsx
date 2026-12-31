@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../../context/StoreContext.tsx'
 import { formatCurrency, formatDate, roundMoney, todayIsoDate } from '../../lib/format.ts'
-import type { Sale } from '../../types/domain.ts'
 
 function localDay(iso: string): string {
   const d = new Date(iso)
@@ -10,36 +9,6 @@ function localDay(iso: string): string {
 }
 
 const sum = (values: number[]) => roundMoney(values.reduce((acc, v) => acc + v, 0))
-
-function weeklyMessage(sales: Sale[]): string {
-  const start = new Date()
-  start.setDate(start.getDate() - 6)
-  const from = localDay(start.toISOString())
-  const week = sales.filter((s) => s.status === 'concluida' && localDay(s.soldAt) >= from)
-  const days = new Map<string, number>()
-  const items = new Map<string, number>()
-  for (const sale of week) {
-    const day = localDay(sale.soldAt)
-    days.set(day, (days.get(day) ?? 0) + sale.total)
-    for (const i of sale.items) {
-      items.set(i.productName, (items.get(i.productName) ?? 0) + i.quantity)
-    }
-  }
-  const max = Math.max(1, ...days.values())
-  const bars = [...days]
-    .sort()
-    .map(([d, v]) => `${formatDate(d).slice(0, 5)} ${'🟩'.repeat(Math.ceil((v / max) * 8))} ${formatCurrency(v)}`)
-  const best = [...days].sort((a, b) => b[1] - a[1])[0]
-  const top = [...items].sort((a, b) => b[1] - a[1])[0]
-  return [
-    '*Resumo dos últimos 7 dias*',
-    `Total vendido: ${formatCurrency(sum(week.map((s) => s.total)))} (${week.length} vendas)`,
-    `Melhor dia: ${best ? formatDate(best[0]) : '-'}`,
-    `Item mais vendido: ${top ? top[0] : '-'}`,
-    '',
-    ...bars,
-  ].join('\n')
-}
 
 export function CashClosing() {
   const { sales, expenses } = useStore()
@@ -93,14 +62,6 @@ export function CashClosing() {
           {due.map((e) => `${e.description} (${formatDate(e.dueDate)})`).join(', ')}
         </p>
       ) : null}
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(weeklyMessage(sales))}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-block rounded-xl bg-agro-900 px-4 py-2 text-sm font-semibold text-white"
-      >
-        Enviar resumo semanal no WhatsApp
-      </a>
     </div>
   )
 }
