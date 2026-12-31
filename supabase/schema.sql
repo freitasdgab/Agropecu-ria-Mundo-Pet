@@ -128,11 +128,19 @@ alter table public.stock_movements enable row level security;
 alter table public.expenses enable row level security;
 alter table public.app_settings enable row level security;
 
--- Políticas de exemplo para usuários autenticados (ajuste conforme o controle de acesso desejado):
--- create policy "authenticated_all_products" on public.products for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_customers" on public.customers for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_sales" on public.sales for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_sale_items" on public.sale_items for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_movements" on public.stock_movements for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_expenses" on public.expenses for all to authenticated using (true) with check (true);
--- create policy "authenticated_all_settings" on public.app_settings for all to authenticated using (true) with check (true);
+-- Somente usuários logados acessam os dados.
+-- IMPORTANTE: desative o cadastro público no Supabase (Authentication) e crie os usuários no painel.
+drop policy if exists "logados_products" on public.products;
+create policy "logados_products" on public.products for all to authenticated using (true) with check (true);
+drop policy if exists "logados_customers" on public.customers;
+create policy "logados_customers" on public.customers for all to authenticated using (true) with check (true);
+drop policy if exists "logados_sales" on public.sales;
+create policy "logados_sales" on public.sales for all to authenticated using (true) with check (true);
+drop policy if exists "logados_sale_items" on public.sale_items;
+create policy "logados_sale_items" on public.sale_items for all to authenticated using (true) with check (true);
+drop policy if exists "logados_stock_movements" on public.stock_movements;
+create policy "logados_stock_movements" on public.stock_movements for all to authenticated using (true) with check (true);
+drop policy if exists "logados_expenses" on public.expenses;
+create policy "logados_expenses" on public.expenses for all to authenticated using (true) with check (true);
+drop policy if exists "logados_app_settings" on public.app_settings;
+create policy "logados_app_settings" on public.app_settings for all to authenticated using (true) with check (true);

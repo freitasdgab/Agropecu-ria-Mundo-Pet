@@ -19,7 +19,6 @@ import { useStore } from '../context/StoreContext.tsx'
 import {
   MOVEMENT_TYPE_LABELS,
   PRODUCT_CATEGORIES,
-  PRODUCT_UNITS,
   downloadTextFile,
   escapeCsvCell,
   formatCurrency,
@@ -793,25 +792,6 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="prod-unit">
-                Unidade
-              </label>
-              <select
-                id="prod-unit"
-                value={form.unit}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, unit: event.target.value as ProductUnit }))
-                }
-                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              >
-                {PRODUCT_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             <div>
               <label

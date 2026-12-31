@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { EmptyState } from '../components/ui/EmptyState.tsx'
+import { QuantityInput } from '../components/sales/QuantityInput.tsx'
 import { Modal } from '../components/ui/Modal.tsx'
 import { useStore } from '../context/StoreContext.tsx'
 import {
@@ -206,6 +207,23 @@ export function SalesPage() {
           return { ...item, quantity: nextQty }
         })
         .filter((item): item is CartItem => item !== null)
+    )
+  }
+
+  const setCartQty = (productId: string, quantity: number) => {
+    const product = productMap.get(productId)
+    if (!product) return
+    setPosError(
+      quantity > product.stock
+        ? `Estoque máximo para "${product.name}": ${formatNumber(product.stock, 3)}.`
+        : null
+    )
+    setCart((prev) =>
+      prev.map((item) =>
+        item.productId === productId
+          ? { ...item, quantity: Math.min(quantity, product.stock) }
+          : item
+      )
     )
   }
 
@@ -617,9 +635,11 @@ export function SalesPage() {
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="min-w-8 px-1 text-center text-sm font-bold tabular-nums">
-                            {formatNumber(line.quantity)}
-                          </span>
+                          <QuantityInput
+                            value={line.quantity}
+                            label={`Quantidade de ${line.product.name}`}
+                            onCommit={(quantity) => setCartQty(line.productId, quantity)}
+                          />
                           <button
                             type="button"
                             onClick={() => updateCartQty(line.productId, 1)}

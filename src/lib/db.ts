@@ -138,7 +138,8 @@ export async function loadSnapshot(): Promise<DatabaseSnapshot> {
   }
 
   return {
-    products: products.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    // Todos os produtos usam o mesmo padrão: unidade
+    products: products.map((p): Product => ({ ...p, unit: 'un' })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     customers: customers.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     sales: sales.sort((a, b) => b.soldAt.localeCompare(a.soldAt)),
     movements: movements.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -157,7 +158,7 @@ export async function createProduct(input: NewProductInput): Promise<Product> {
     sku: input.sku.trim().toUpperCase(),
     name: input.name.trim(),
     category: input.category,
-    unit: input.unit,
+    unit: 'un',
     costPrice: roundMoney(Math.max(0, input.costPrice)),
     salePrice: roundMoney(Math.max(0, input.salePrice)),
     stock: initialStock,
@@ -208,7 +209,7 @@ export async function updateProduct(input: UpdateProductInput): Promise<Product>
     sku: input.sku !== undefined ? input.sku.trim().toUpperCase() : existing.sku,
     name: input.name !== undefined ? input.name.trim() : existing.name,
     category: input.category ?? existing.category,
-    unit: input.unit ?? existing.unit,
+    unit: 'un',
     costPrice:
       input.costPrice !== undefined ? roundMoney(Math.max(0, input.costPrice)) : existing.costPrice,
     salePrice:
