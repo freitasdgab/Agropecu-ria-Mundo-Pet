@@ -169,13 +169,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [feedback])
 
-  useEffect(() => {
-    const run = () => void db.runAutoBackup().catch(() => undefined)
-    run()
-    const timer = window.setInterval(run, 60_000)
-    return () => window.clearInterval(timer)
-  }, [])
-
   const downloadAutoBackup = useCallback(async () => {
     const backup = await db.getAutoBackup()
     if (!backup) {

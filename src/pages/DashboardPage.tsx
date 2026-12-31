@@ -8,7 +8,6 @@ import {
   Package,
   Plus,
   ShoppingCart,
-  Sparkles,
   TrendingUp,
   Users,
   Wallet,
@@ -23,6 +22,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { AppTab } from '../components/layout/AppShell.tsx'
+import { supabase } from '../lib/supabase.ts'
 import { useStore } from '../context/StoreContext.tsx'
 import {
   PAYMENT_METHOD_LABELS,
@@ -59,7 +59,6 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
     settings,
     lowStockProducts,
     busy,
-    populateSeedData,
     downloadBackupJson,
   } = useStore()
 
@@ -180,24 +179,14 @@ export function DashboardPage({ onNavigate, onOpenNewProduct }: DashboardPagePro
               Sua loja ainda está sem dados cadastrados
             </h2>
             <p className="mt-1 text-sm text-agro-900/80">
-              Cadastre seu primeiro produto ou carregue um conjunto de exemplo (ração, medicamentos,
-              clientes e vendas) para explorar o painel e o estoque.
+              Cadastre seu primeiro produto para começar.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void populateSeedData()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-agro-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-agro-800 disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            Carregar dados de exemplo
-          </button>
         </div>
       ) : null}
 
       {/* Backup reminder banner */}
-      {needsBackupReminder ? (
+      {needsBackupReminder && !supabase ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <div className="flex items-center gap-2.5">
             <Download className="h-4 w-4 shrink-0 text-amber-700" />

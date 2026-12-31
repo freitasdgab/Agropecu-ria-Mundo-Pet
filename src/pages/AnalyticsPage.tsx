@@ -303,7 +303,7 @@ export function AnalyticsPage() {
         <EmptyState
           icon={<BarChart3 className="h-6 w-6" />}
           title="Sem vendas concluídas neste período"
-          description="Registre vendas na aba Vendas ou carregue os dados de exemplo em Configurações para visualizar os gráficos e rankings."
+          description="Registre vendas na aba Vendas para visualizar os gráficos e rankings."
         />
       ) : (
         <>

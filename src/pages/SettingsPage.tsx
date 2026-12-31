@@ -8,10 +8,10 @@ import {
   Download,
   FileSpreadsheet,
   Save,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react'
+import { CloudBackups } from '../components/settings/CloudBackups.tsx'
 import { useStore } from '../context/StoreContext.tsx'
 import {
   PAYMENT_METHOD_LABELS,
@@ -33,8 +33,6 @@ export function SettingsPage() {
     updateSettings,
     downloadBackupJson,
     restoreBackupJson,
-    populateSeedData,
-    downloadAutoBackup,
     resetAllData,
     syncPushToSupabase,
   } = useStore()
@@ -83,16 +81,6 @@ export function SettingsPage() {
     }
   }
 
-  const handleLoadSeed = () => {
-    const hasData = products.length > 0 || customers.length > 0 || sales.length > 0
-    if (
-      hasData &&
-      !window.confirm('Isso substituirá os dados locais atuais pelos dados de exemplo. Continuar?')
-    ) {
-      return
-    }
-    void populateSeedData()
-  }
 
   const handleReset = () => {
     const confirmed = window.confirm(
@@ -214,13 +202,8 @@ export function SettingsPage() {
           <h2 className="text-base font-bold text-stone-900">Preferências</h2>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void downloadAutoBackup()}
-          className="mb-4 cursor-pointer rounded-xl border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700"
-        >
-          Baixar backup automático (20h)
-        </button>
+        <CloudBackups />
+
 
         <form onSubmit={(event) => void handleSaveSettings(event)} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -392,19 +375,10 @@ export function SettingsPage() {
       <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
         <div className="mb-3 flex items-center gap-2.5">
           <AlertTriangle className="h-5 w-5 text-amber-700" />
-          <h2 className="text-base font-bold text-stone-900">Dados de exemplo e manutenção</h2>
+          <h2 className="text-base font-bold text-stone-900">Manutenção</h2>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleLoadSeed}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-agro-300 bg-agro-50 px-4 py-2.5 text-sm font-semibold text-agro-900 transition hover:bg-agro-100 disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            Carregar dados de exemplo
-          </button>
 
           <button
             type="button"
