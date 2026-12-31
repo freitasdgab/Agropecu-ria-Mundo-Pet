@@ -41,7 +41,7 @@ interface MetaRecord<T = unknown> {
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
-function openDatabase(): Promise<IDBDatabase> {
+export function openDatabase(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise
 
   dbPromise = new Promise((resolve, reject) => {

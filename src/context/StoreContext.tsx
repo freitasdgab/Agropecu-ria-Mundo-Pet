@@ -12,7 +12,7 @@ import * as db from '../lib/db.ts'
 import { downloadTextFile, todayIsoDate } from '../lib/format.ts'
 import { createDefaultSettings } from '../lib/seedData.ts'
 import { getSyncMode, isSupabaseConfigured } from '../lib/supabase.ts'
-import { pullSnapshotFromSupabase, pushSnapshotToSupabase } from '../lib/sync.ts'
+import { runSync } from '../lib/autoSync.ts'
 import type {
   AppSettings,
   Customer,
@@ -200,6 +200,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const snapshot = await db.loadSnapshot()
         applySnapshot(snapshot)
         setFeedback({ type: 'success', message: successMessage })
+        void runSync().catch(() => undefined)
         return result
       } catch (err) {
         const message = getErrorMessage(err)
@@ -442,17 +443,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const syncPushToSupabase = useCallback(async () => {
     await runMutation(async () => {
-      const snapshot = await db.loadSnapshot()
-      await pushSnapshotToSupabase(snapshot)
-    }, 'Dados enviados para o Supabase com sucesso.')
+      await runSync()
+    }, 'Sincronizado.')
   }, [runMutation])
 
-  const syncPullFromSupabase = useCallback(async () => {
-    await runMutation(async () => {
-      const remote = await pullSnapshotFromSupabase()
-      await db.replaceSnapshot(remote)
-    }, 'Dados baixados do Supabase com sucesso.')
-  }, [runMutation])
+  const syncPullFromSupabase = syncPushToSupabase
+
+  useEffect(() => {
+    if (loading) return
+    let lastError = ''
+    const run = () =>
+      void runSync()
+        .then((changed) => {
+          lastError = ''
+          if (changed > 0) return refresh()
+        })
+        .catch((err) => {
+          const message = `Falha ao sincronizar: ${getErrorMessage(err)}`
+          if (message !== lastError) setFeedback({ type: 'error', message })
+          lastError = message
+        })
+    run()
+    const timer = window.setInterval(run, 10_000)
+    window.addEventListener('online', run)
+    document.addEventListener('visibilitychange', run)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('online', run)
+      document.removeEventListener('visibilitychange', run)
+    }
+  }, [loading, refresh])
 
   const lowStockProducts = useMemo(
     () => products.filter((p) => p.active && p.stock <= p.minStock),
