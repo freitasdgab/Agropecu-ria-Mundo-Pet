@@ -35,6 +35,7 @@ export function SettingsPage() {
     downloadBackupJson,
     restoreBackupJson,
     populateSeedData,
+    downloadAutoBackup,
     resetAllData,
     syncPushToSupabase,
     syncPullFromSupabase,
@@ -212,60 +213,21 @@ export function SettingsPage() {
       <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
         <div className="mb-4 flex items-center gap-2.5">
           <Building2 className="h-5 w-5 text-agro-800" />
-          <h2 className="text-base font-bold text-stone-900">Dados da loja</h2>
+          <h2 className="text-base font-bold text-stone-900">Preferências</h2>
         </div>
+
+        <button
+          type="button"
+          onClick={() => void downloadAutoBackup()}
+          className="mb-4 cursor-pointer rounded-xl border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700"
+        >
+          Baixar backup automático (20h)
+        </button>
 
         <form onSubmit={(event) => void handleSaveSettings(event)} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label
-                className="mb-1 block text-xs font-semibold text-stone-700"
-                htmlFor="cfg-name"
-              >
-                Nome exibido
-              </label>
-              <input
-                id="cfg-name"
-                type="text"
-                value={storeName}
-                onChange={(event) => setStoreName(event.target.value)}
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
 
-            <div>
-              <label
-                className="mb-1 block text-xs font-semibold text-stone-700"
-                htmlFor="cfg-phone"
-              >
-                Telefone / WhatsApp
-              </label>
-              <input
-                id="cfg-phone"
-                type="tel"
-                value={storePhone}
-                onChange={(event) => setStorePhone(event.target.value)}
-                placeholder="(11) 99999-0000"
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
 
-            <div>
-              <label
-                className="mb-1 block text-xs font-semibold text-stone-700"
-                htmlFor="cfg-city"
-              >
-                Cidade / unidade
-              </label>
-              <input
-                id="cfg-city"
-                type="text"
-                value={storeCity}
-                onChange={(event) => setStoreCity(event.target.value)}
-                placeholder="Ex.: Matriz"
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
           </div>
 
           <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">

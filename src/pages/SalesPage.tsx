@@ -431,9 +431,9 @@ export function SalesPage() {
 
       {/* POS view */}
       {subTab === 'nova' ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5">
           {/* Product picker */}
-          <section className="space-y-3 lg:col-span-7">
+          <section className="space-y-3">
             <div className="flex flex-col gap-2.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs sm:flex-row">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
@@ -488,6 +488,9 @@ export function SalesPage() {
                       }`}
                     >
                       <div>
+                        {product.photo ? (
+                          <img src={product.photo} alt="" className="mb-2 h-24 w-full rounded-xl object-cover" />
+                        ) : null}
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-semibold leading-snug text-stone-900">
                             {product.name}
@@ -529,8 +532,8 @@ export function SalesPage() {
           </section>
 
           {/* Cart panel */}
-          <aside className="lg:col-span-5">
-            <div className="sticky top-20 space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs lg:top-6">
+          <aside>
+            <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
                 <div className="flex items-center gap-2">
                   <ShoppingCart className="h-5 w-5 text-agro-800" />
@@ -607,7 +610,7 @@ export function SalesPage() {
 
               {cartTotals.enriched.length === 0 ? (
                 <div className="rounded-xl bg-stone-50 px-4 py-8 text-center text-sm text-stone-500">
-                  Toque nos produtos ao lado para adicionar à venda.
+                  Toque nos produtos acima para adicionar à venda.
                 </div>
               ) : (
                 <ul className="max-h-72 divide-y divide-stone-100 overflow-y-auto pr-1">

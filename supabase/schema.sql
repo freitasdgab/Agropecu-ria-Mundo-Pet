@@ -107,6 +107,7 @@ create table if not exists public.app_settings (
 );
 
 alter table public.sales add column if not exists seller_name text;
+alter table public.products add column if not exists photo text;
 alter table public.sales add column if not exists paid_at timestamptz;
 alter table public.app_settings add column if not exists staff_names jsonb not null default '["Dono", "Atendente"]'::jsonb;
 alter table public.app_settings add column if not exists owner_auth_enabled boolean not null default false;

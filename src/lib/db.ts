@@ -139,7 +139,7 @@ export async function loadSnapshot(): Promise<DatabaseSnapshot> {
 
   return {
     // Todos os produtos usam o mesmo padrão: unidade
-    products: products.map((p): Product => ({ ...p, unit: 'un' })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    products: products.map((p): Product => ({ ...p, unit: 'un', minStock: 3 })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     customers: customers.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
     sales: sales.sort((a, b) => b.soldAt.localeCompare(a.soldAt)),
     movements: movements.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -164,6 +164,7 @@ export async function createProduct(input: NewProductInput): Promise<Product> {
     stock: initialStock,
     minStock: roundQuantity(Math.max(0, input.minStock)),
     supplier: input.supplier.trim(),
+    photo: input.photo || undefined,
     expiryDate: input.expiryDate?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
     active: input.active ?? true,
@@ -217,6 +218,7 @@ export async function updateProduct(input: UpdateProductInput): Promise<Product>
     minStock:
       input.minStock !== undefined ? roundQuantity(Math.max(0, input.minStock)) : existing.minStock,
     supplier: input.supplier !== undefined ? input.supplier.trim() : existing.supplier,
+    photo: input.photo !== undefined ? input.photo || undefined : existing.photo,
     expiryDate:
       input.expiryDate !== undefined ? input.expiryDate.trim() || undefined : existing.expiryDate,
     notes: input.notes !== undefined ? input.notes.trim() || undefined : existing.notes,
@@ -812,4 +814,35 @@ export async function clearAllData(): Promise<DatabaseSnapshot> {
   }
   await replaceSnapshot(empty)
   return loadSnapshot()
+}
+
+const AUTO_BACKUP_KEY = 'autoBackup'
+
+export async function getAutoBackup(): Promise<{ savedAt: string; json: string } | undefined> {
+  const db = await openDatabase()
+  const store = db.transaction(STORES.meta, 'readonly').objectStore(STORES.meta)
+  const record = await requestToPromise(store.get(AUTO_BACKUP_KEY))
+  return record?.value
+}
+
+/** Salva uma cópia por dia a partir das 20h (ou na próxima abertura do site). */
+export async function runAutoBackup(): Promise<void> {
+  const slot = new Date()
+  if (slot.getHours() < 20) slot.setDate(slot.getDate() - 1)
+  slot.setHours(20, 0, 0, 0)
+  const last = await getAutoBackup()
+  if (last && new Date(last.savedAt) >= slot) return
+  const snapshot = await loadSnapshot()
+  if (snapshot.products.length === 0 && snapshot.sales.length === 0) return
+  const savedAt = new Date().toISOString()
+  const json = JSON.stringify({
+    app: 'agropecuaria-mundo-pet',
+    version: 2,
+    exportedAt: savedAt,
+    ...snapshot,
+  })
+  const db = await openDatabase()
+  const tx = db.transaction(STORES.meta, 'readwrite')
+  tx.objectStore(STORES.meta).put({ key: AUTO_BACKUP_KEY, value: { savedAt, json } })
+  await waitForTransaction(tx)
 }

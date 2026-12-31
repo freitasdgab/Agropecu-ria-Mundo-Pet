@@ -77,6 +77,7 @@ interface StoreContextValue {
   downloadBackupJson: () => Promise<void>
   restoreBackupJson: (rawJson: string) => Promise<void>
   populateSeedData: () => Promise<void>
+  downloadAutoBackup: () => Promise<void>
   resetAllData: () => Promise<void>
   syncPushToSupabase: () => Promise<void>
   syncPullFromSupabase: () => Promise<void>
@@ -167,6 +168,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => setFeedback(null), 4000)
     return () => window.clearTimeout(timer)
   }, [feedback])
+
+  useEffect(() => {
+    const run = () => void db.runAutoBackup().catch(() => undefined)
+    run()
+    const timer = window.setInterval(run, 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const downloadAutoBackup = useCallback(async () => {
+    const backup = await db.getAutoBackup()
+    if (!backup) {
+      setFeedback({ type: 'error', message: 'Ainda não há backup automático salvo.' })
+      return
+    }
+    downloadTextFile(
+      `mundo-pet-auto-${backup.savedAt.slice(0, 10)}.json`,
+      backup.json,
+      'application/json'
+    )
+  }, [])
 
   const clearFeedback = useCallback(() => setFeedback(null), [])
 
@@ -480,6 +501,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       downloadBackupJson,
       restoreBackupJson,
       populateSeedData,
+      downloadAutoBackup,
       resetAllData,
       syncPushToSupabase,
       syncPullFromSupabase,
@@ -524,6 +546,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       downloadBackupJson,
       restoreBackupJson,
       populateSeedData,
+      downloadAutoBackup,
       resetAllData,
       syncPushToSupabase,
       syncPullFromSupabase,

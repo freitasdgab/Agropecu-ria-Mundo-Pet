@@ -28,6 +28,7 @@ interface ProductRow {
   stock: number | string
   min_stock: number | string
   supplier: string
+  photo: string | null
   expiry_date: string | null
   notes: string | null
   active: boolean
@@ -156,6 +157,7 @@ export async function pushSnapshotToSupabase(snapshot: DatabaseSnapshot): Promis
       stock: p.stock,
       min_stock: p.minStock,
       supplier: p.supplier,
+      photo: p.photo ?? null,
       expiry_date: p.expiryDate ?? null,
       notes: p.notes ?? null,
       active: p.active,
@@ -329,6 +331,7 @@ export async function pullSnapshotFromSupabase(): Promise<DatabaseSnapshot> {
     stock: toNum(row.stock),
     minStock: toNum(row.min_stock),
     supplier: row.supplier,
+    photo: row.photo ?? undefined,
     expiryDate: row.expiry_date ?? undefined,
     notes: row.notes ?? undefined,
     active: row.active,

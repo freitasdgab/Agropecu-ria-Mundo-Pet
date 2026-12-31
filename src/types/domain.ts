@@ -81,6 +81,7 @@ export interface Product {
   stock: number
   minStock: number
   supplier: string
+  photo?: string
   expiryDate?: string
   notes?: string
   active: boolean
@@ -185,6 +186,7 @@ export interface NewProductInput {
   stock: number
   minStock: number
   supplier: string
+  photo?: string
   expiryDate?: string
   notes?: string
   active?: boolean

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { RestockModal } from '../components/products/RestockModal.tsx'
 import { EmptyState } from '../components/ui/EmptyState.tsx'
+import { PhotoField, ProductPhoto } from '../components/products/PhotoField.tsx'
 import { Modal } from '../components/ui/Modal.tsx'
 import { useStore } from '../context/StoreContext.tsx'
 import {
@@ -52,6 +53,7 @@ interface ProductFormState {
   supplier: string
   expiryDate: string
   notes: string
+  photo: string
   active: boolean
 }
 
@@ -67,6 +69,7 @@ const EMPTY_FORM: ProductFormState = {
   supplier: '',
   expiryDate: '',
   notes: '',
+  photo: '',
   active: true,
 }
 
@@ -153,6 +156,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
       supplier: product.supplier,
       expiryDate: product.expiryDate ?? '',
       notes: product.notes ?? '',
+      photo: product.photo ?? '',
       active: product.active,
     })
     setFormError(null)
@@ -243,6 +247,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
           supplier: form.supplier,
           expiryDate: form.expiryDate || undefined,
           notes: form.notes || undefined,
+          photo: form.photo,
           active: form.active,
         })
       } else {
@@ -258,6 +263,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
           supplier: form.supplier,
           expiryDate: form.expiryDate || undefined,
           notes: form.notes || undefined,
+          photo: form.photo,
           active: form.active,
         })
       }
@@ -548,6 +554,7 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
                         className={`hover:bg-stone-50/80 ${!product.active ? 'opacity-60' : ''}`}
                       >
                         <td className="px-4 py-3">
+                          <ProductPhoto src={product.photo} name={product.name} />
                           <div className="font-semibold text-stone-900">{product.name}</div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-stone-500">
                             <span className="font-mono">{product.sku}</span>
@@ -875,21 +882,6 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
               </div>
             )}
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="prod-min">
-                Estoque mínimo
-              </label>
-              <input
-                id="prod-min"
-                type="text"
-                inputMode="decimal"
-                value={form.minStock}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, minStock: event.target.value }))
-                }
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm tabular-nums focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -926,6 +918,11 @@ export function ProductsPage({ openNewSignal }: ProductsPageProps) {
               </label>
             </div>
           </div>
+
+          <PhotoField
+            value={form.photo}
+            onChange={(photo) => setForm((prev) => ({ ...prev, photo }))}
+          />
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="prod-notes">

@@ -168,10 +168,6 @@ export function CustomersPage() {
       setFormError('Informe o nome do cliente.')
       return
     }
-    if (!phone) {
-      setFormError('Informe o telefone ou WhatsApp.')
-      return
-    }
 
     try {
       if (editingCustomer) {
@@ -501,7 +497,6 @@ export function CustomersPage() {
               <input
                 id="cli-phone"
                 type="tel"
-                required
                 value={form.phone}
                 onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
                 placeholder="(11) 99999-0000"
@@ -511,82 +506,11 @@ export function CustomersPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                className="mb-1 block text-xs font-semibold text-stone-700"
-                htmlFor="cli-email"
-              >
-                E-mail
-              </label>
-              <input
-                id="cli-email"
-                type="email"
-                value={form.email}
-                onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
-                placeholder="cliente@exemplo.com"
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="cli-doc">
-                CPF / CNPJ
-              </label>
-              <input
-                id="cli-doc"
-                type="text"
-                value={form.document}
-                onChange={(event) => setForm((prev) => ({ ...prev, document: event.target.value }))}
-                placeholder="Opcional"
-                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-              />
-            </div>
           </div>
 
-          <div>
-            <label
-              className="mb-1 block text-xs font-semibold text-stone-700"
-              htmlFor="cli-address"
-            >
-              Endereço / propriedade
-            </label>
-            <input
-              id="cli-address"
-              type="text"
-              value={form.address}
-              onChange={(event) => setForm((prev) => ({ ...prev, address: event.target.value }))}
-              placeholder="Rua, número, bairro, sítio ou fazenda..."
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-            />
-          </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="cli-pet">
-              Pets / Criação
-            </label>
-            <input
-              id="cli-pet"
-              type="text"
-              value={form.petInfo}
-              onChange={(event) => setForm((prev) => ({ ...prev, petInfo: event.target.value }))}
-              placeholder="Ex.: 2 cães (Thor e Mel), gata Luna, gado de corte..."
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-            />
-          </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-700" htmlFor="cli-notes">
-              Observações
-            </label>
-            <textarea
-              id="cli-notes"
-              rows={2}
-              value={form.notes}
-              onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
-              placeholder="Preferência de pagamento, entregas, recorrência..."
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-agro-600 focus:outline-none focus:ring-2 focus:ring-agro-100"
-            />
-          </div>
 
           <div className="flex justify-end gap-2.5 border-t border-stone-200 pt-4">
             <button

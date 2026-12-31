@@ -11,6 +11,7 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react'
+import { CashClosing } from '../components/cash/CashClosing.tsx'
 import { EmptyState } from '../components/ui/EmptyState.tsx'
 import { Modal } from '../components/ui/Modal.tsx'
 import { useStore } from '../context/StoreContext.tsx'
@@ -311,6 +312,8 @@ export function CashFlowPage() {
           </button>
         </div>
       </div>
+
+      <CashClosing />
 
       {/* KPI cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
